@@ -1,0 +1,27 @@
+# Production stack: what webos runs. Local-only settings are in compose.override.yaml.
+services:
+  # FastAPI: the API, and the built frontend on the same address
+  web:
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    expose: ["8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

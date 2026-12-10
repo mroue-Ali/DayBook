@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "my money",
+    "slug": "my-money",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "mymoney",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mymoney.app"
+    },
+    "android": {
+      "package": "com.mymoney.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#2F6FED",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

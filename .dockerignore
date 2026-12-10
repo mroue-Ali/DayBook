@@ -1,0 +1,14 @@
+.git
+.github
+.env
+**/.env
+docs/
+mobile/
+supabase/
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache

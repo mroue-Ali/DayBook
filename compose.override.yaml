@@ -1,0 +1,12 @@
+# Local development only: `docker compose up` loads this, the server never does.
+services:
+  web:
+    # Restarts when a file in backend/app changes.
+    command: >
+      uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-proxy-headers
+      --reload --reload-dir /app/app
+    environment:
+      # The Vite dev server (npm run dev in frontend/), which passes /api on to this container.
+      EXTRA_ORIGINS: http://localhost:5173
+    volumes: ["./backend/app:/app/app:ro"]
+    ports: ["127.0.0.1:8090:8000"]

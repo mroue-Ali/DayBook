@@ -1,0 +1,44 @@
+# my-money
+
+Ali's own web app for his money, loans, savings, freelance work, business money and TODOs.
+One user, USD only, self-hosted on his VPS through webos. Decisions, rules and the order of
+what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-design.md`, then
+`2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance).
+
+## Layout
+- `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
+  `models.py` tables, `schemas.py` bodies, `ledger.py` money rules shared by `routers/`,
+  `security/` sign-in (same patterns as webos).
+- `frontend/src/`: React, TypeScript, Vite, TanStack Query. `api/` client and queries,
+  `pages/` one per nav item, `components/` dialogs and shared UI, `lib/` money, dates, labels.
+- `compose.yaml` is production (webos). `compose.override.yaml` is local only.
+- `mobile/`, `supabase/`: the old Expo app. Reference only; don't extend it.
+
+## Commands
+- Backend (in `backend/`): `uv run pytest` (needs Docker, starts its own Postgres),
+  `uv run ruff check .`, `uv run ruff format .`, `uv run mypy`
+- Frontend (in `frontend/`): `npm test`, `npm run lint`, `npm run build`
+- Full stack: `run.bat`, then http://localhost:8090. Login is in `.env`.
+
+## Rules
+- **Money is whole cents**, as integers, in the database, the API and the frontend. Convert
+  only on screen, with `formatMoney`/`parseMoney` in `frontend/src/lib/money.ts`. No floats.
+- **Balances and what is left of a loan are computed, never stored.** `ledger.balances()` is
+  the only place that sums entries.
+- Personal and business never mix in a total. An entry's area is its account's area.
+- Cash loans are never income or expense; unpaid bills are, when paid (`payment_kind` in
+  `routers/loans.py`). Money put into a saving or taken back isn't either: it stays Ali's.
+- Entries made by a loan, a saving or a freelance payment change only through it
+  (`Transaction.owner`). A fixed payment (`Bill`) records an ordinary expense instead.
+- Freelance time is whole seconds. A session keeps the price it was worked at, and cents are
+  rounded once per project (`earned` in `routers/projects.py`). Pending is computed.
+- Days are `YYYY-MM-DD`. "Today" is `ctx.today()` in the backend (the `TIMEZONE` setting) and
+  `today()` from `lib/dates.ts` in the frontend, never UTC.
+- Every router except `auth` has `dependencies=[Depends(require_user)]`. New ones must too.
+- Requests that change data are refused unless `Origin` is `APP_URL`. Keep the check: other
+  `*.mroueali.com` projects count as the same site for cookies.
+- Don't trust `X-Forwarded-For`: webos's nginx appends to it. Use `X-Real-IP`.
+- The CSP allows no inline scripts or styles and nothing from other hosts, so bundle assets.
+- Text that Ali types may be Arabic: show it with `dir="auto"`.
+- A model change needs a migration (README); `test_migrations.py` fails without one.
+- Never commit `.env` or `mobile/.env`.

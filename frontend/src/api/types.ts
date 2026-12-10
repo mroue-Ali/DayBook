@@ -1,0 +1,179 @@
+// Mirrors backend/app/schemas.py. Amounts are cents, days are YYYY-MM-DD.
+
+export type MoneyArea = 'personal' | 'business'
+export type TaskArea = 'work' | 'personal' | 'religious'
+export type AccountType = 'cash' | 'bank' | 'wallet' | 'card' | 'other'
+export type CategoryKind = 'income' | 'expense'
+export type EntryKind = CategoryKind | 'transfer'
+export type LoanDirection = 'i_owe' | 'owed_to_me'
+export type LoanKind = 'cash' | 'bill'
+export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
+export type BillRepeat = Exclude<Repeat, 'none'>
+export type MoveKind = 'deposit' | 'withdrawal'
+
+export type Account = {
+  id: number
+  area: MoneyArea
+  name: string
+  type: AccountType
+  opening_balance: number
+  archived: boolean
+  balance: number
+}
+
+export type Category = {
+  id: number
+  area: MoneyArea
+  kind: CategoryKind
+  name: string
+  archived: boolean
+}
+
+export type Transaction = {
+  id: number
+  kind: EntryKind | 'loan_in' | 'loan_out' | 'saving_in' | 'saving_out'
+  area: MoneyArea
+  account_id: number
+  account_name: string
+  transfer_account_id: number | null
+  transfer_account_name: string | null
+  transfer_area: MoneyArea | null
+  category_id: number | null
+  category_name: string | null
+  amount: number
+  occurred_on: string
+  note: string | null
+  loan_id: number | null
+  loan_counterparty: string | null
+  saving_name: string | null
+  project_name: string | null
+}
+
+export type TransactionInput = {
+  kind: EntryKind
+  account_id: number
+  transfer_account_id: number | null
+  category_id: number | null
+  amount: number
+  occurred_on: string
+  note: string | null
+}
+
+export type Summary = { balance: number; income: number; expense: number }
+
+export type LoanPayment = {
+  id: number
+  amount: number
+  paid_on: string
+  account_name: string | null
+}
+
+export type Loan = {
+  id: number
+  area: MoneyArea
+  direction: LoanDirection
+  kind: LoanKind
+  counterparty: string
+  amount: number
+  started_on: string
+  due_on: string | null
+  note: string | null
+  account_name: string | null
+  paid: number
+  remaining: number
+  settled: boolean
+  payments: LoanPayment[]
+}
+
+/** A fixed payment: comes back on the same day, like the phone every month. */
+export type Bill = {
+  id: number
+  area: MoneyArea
+  name: string
+  amount: number
+  repeat: BillRepeat
+  due_on: string
+  account_id: number | null
+  category_id: number | null
+  note: string | null
+}
+
+export type SavingMove = {
+  id: number
+  kind: MoveKind
+  amount: number
+  moved_on: string
+  account_name: string | null
+}
+
+/** My money that someone else keeps. The plan is optional: repeat 'none' means no schedule. */
+export type Saving = {
+  id: number
+  name: string
+  plan_amount: number | null
+  repeat: Repeat
+  due_on: string | null
+  note: string | null
+  balance: number
+  moves: SavingMove[]
+}
+
+/** Freelance work. `seconds`, `earned` and `pending` include a running timer up to the load. */
+export type Project = {
+  id: number
+  name: string
+  hourly_rate: number
+  note: string | null
+  archived: boolean
+  seconds: number
+  earned: number
+  paid: number
+  pending: number
+  running_since: string | null
+  payments: LoanPayment[]
+}
+
+export type WorkSession = {
+  id: number
+  worked_on: string
+  seconds: number
+  rate: number
+  amount: number
+  running_since: string | null
+}
+
+export type Task = {
+  id: number
+  area: TaskArea
+  title: string
+  notes: string | null
+  important: boolean
+  due_on: string | null
+  repeat: Repeat
+}
+
+export type Done = {
+  id: number
+  task_id: number
+  area: TaskArea
+  title: string
+  repeat: Repeat
+  due_on: string | null
+  completed_on: string
+  can_undo: boolean
+}
+
+export type Today = {
+  date: string
+  personal: Summary
+  business: Summary
+  i_owe: number
+  owed_to_me: number
+  loans_due: Loan[]
+  bills_due: Bill[]
+  saved: number
+  savings_due: Saving[]
+  freelance_pending: number
+  tasks: Task[]
+  done_today: Done[]
+}

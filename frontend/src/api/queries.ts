@@ -1,0 +1,59 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from './client'
+import type {
+  Account,
+  Bill,
+  Category,
+  Done,
+  Loan,
+  MoneyArea,
+  Project,
+  Saving,
+  Summary,
+  Task,
+  TaskArea,
+  Today,
+  Transaction,
+  WorkSession,
+} from './types'
+
+export const ME = ['me']
+
+export const useMe = () =>
+  useQuery({
+    queryKey: ME,
+    queryFn: () => api<{ username: string }>('/auth/me'),
+    staleTime: Infinity,
+  })
+
+const useGet = <T>(path: string) => useQuery({ queryKey: [path], queryFn: () => api<T>(path) })
+
+export const useToday = () => useGet<Today>('/today')
+export const useAccounts = () => useGet<Account[]>('/accounts')
+export const useCategories = () => useGet<Category[]>('/categories')
+export const useLoans = () => useGet<Loan[]>('/loans')
+export const useBills = () => useGet<Bill[]>('/bills')
+export const useSavings = () => useGet<Saving[]>('/savings')
+export const useProjects = () => useGet<Project[]>('/projects')
+export const useSessions = (projectId: number, month: string) =>
+  useGet<WorkSession[]>(`/projects/${projectId}/sessions?month=${month}`)
+export const useSummary = (area: MoneyArea, month: string) =>
+  useGet<Summary>(`/summary?area=${area}&month=${month}`)
+export const useTransactions = (area: MoneyArea, month: string) =>
+  useGet<Transaction[]>(`/transactions?area=${area}&month=${month}`)
+
+const areaQuery = (area: TaskArea | null) => (area ? `?area=${area}` : '')
+export const useTasks = (area: TaskArea | null) => useGet<Task[]>(`/tasks${areaQuery(area)}`)
+export const useDone = (area: TaskArea | null) => useGet<Done[]>(`/tasks/done${areaQuery(area)}`)
+
+/**
+ * A change on the server. Everything on screen is loaded again afterwards: one entry moves
+ * balances, totals, loans and Today at once, and there is little enough data to just ask.
+ */
+export function useSave<Input = void, Output = unknown>(save: (input: Input) => Promise<Output>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: save,
+    onSettled: () => client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== ME[0] }),
+  })
+}
