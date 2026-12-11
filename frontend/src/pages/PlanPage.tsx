@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBills, useLoans, useSavings } from '../api/queries'
 import type { BillRepeat, MoneyArea } from '../api/types'
 import { Icon } from '../components/Icon'
@@ -27,6 +27,16 @@ export function PlanPage() {
   const savings = useSavings()
   const [area, setArea] = useState<MoneyArea>('personal')
   const [index, setIndex] = useState(0)
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const container = strip.current
+    const selected = container?.children[index]
+    if (!container || !(selected instanceof HTMLElement)) return
+    const relative = selected.getBoundingClientRect().left - container.getBoundingClientRect().left
+    if (relative < 0 || relative + selected.offsetWidth > container.clientWidth) {
+      container.scrollLeft += relative - (container.clientWidth - selected.offsetWidth) / 2
+    }
+  }, [index])
 
   if (!bills.data || !loans.data || !savings.data) {
     return <QueryState queries={[bills, loans, savings]} />
@@ -109,7 +119,7 @@ export function PlanPage() {
         <Segmented label="Area" value={area} options={MONEY_AREAS} onChange={setArea} />
       </header>
 
-      <div className="plan-months" role="group" aria-label="Month">
+      <div ref={strip} className="plan-months" role="group" aria-label="Month">
         {totals.map((total, i) => (
           <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}>
             <span className="meta">{monthName(monthsAhead([], MONTHS)[i].month)}</span>

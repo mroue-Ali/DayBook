@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useSave } from '../api/queries'
 import type { Account, Bill, BillRepeat, Category, MoneyArea } from '../api/types'
 import { dueLabel, longDay, today } from '../lib/dates'
-import { BILL_REPEATS, MONEY_AREAS, labelOf } from '../lib/labels'
+import { BILL_REPEATS, labelOf } from '../lib/labels'
 import { idOrNull } from '../lib/ids'
 import { parseMoney, toInput } from '../lib/money'
 import { Icon } from './Icon'
@@ -225,12 +225,10 @@ export function BillRows({
   bills,
   accounts,
   categories,
-  showArea,
 }: {
   bills: Bill[]
   accounts: Account[]
   categories: Category[]
-  showArea?: boolean
 }) {
   const [open, setOpen] = useState<{ what: 'pay' | 'edit'; bill: Bill } | null>(null)
   const close = () => setOpen(null)
@@ -250,9 +248,6 @@ export function BillRows({
                   {bill.name}
                 </span>
                 <span className="meta">
-                  {showArea && (
-                    <span className={`chip ${bill.area}`}>{labelOf(MONEY_AREAS, bill.area)}</span>
-                  )}
                   <span className={due.late ? 'late' : ''}>{due.text}</span>
                   <span className="with-icon">
                     <Icon name="repeat" size={13} />

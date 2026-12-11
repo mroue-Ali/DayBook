@@ -9,18 +9,21 @@ import {
   useTransactions,
 } from '../api/queries'
 import type { MoneyArea, Transaction } from '../api/types'
+import { Activity } from '../components/Activity'
 import { BillDialog, BillRows } from '../components/Bills'
 import { EntryDialog } from '../components/EntryDialog'
 import { Icon } from '../components/Icon'
 import { SavingDialog, SavingList } from '../components/Savings'
-import { Empty, Money, QueryState, Segmented, Stat } from '../components/ui'
+import { Spending } from '../components/Spending'
+import { Empty, Money, QueryState, Segmented } from '../components/ui'
 import { monthName, relativeDay, shiftMonth, today } from '../lib/dates'
-import { ACCOUNT_TYPES, MONEY_AREAS, describeEntry, labelOf } from '../lib/labels'
+import { ACCOUNT_TYPES, MONEY_AREAS, labelOf } from '../lib/labels'
 
 export function MoneyPage() {
   const { area } = useParams()
+  const [month, setMonth] = useState(() => today().slice(0, 7))
   if (area !== 'personal' && area !== 'business') return <Navigate to="/money/personal" replace />
-  return <AreaMoney key={area} area={area} />
+  return <AreaMoney key={area} area={area} month={month} setMonth={setMonth} />
 }
 
 function groupByDay(rows: Transaction[]): [string, Transaction[]][] {
@@ -33,12 +36,22 @@ function groupByDay(rows: Transaction[]): [string, Transaction[]][] {
   return [...days]
 }
 
-function AreaMoney({ area }: { area: MoneyArea }) {
+function AreaMoney({
+  area,
+  month,
+  setMonth,
+}: {
+  area: MoneyArea
+  month: string
+  setMonth: (month: string) => void
+}) {
   const navigate = useNavigate()
-  const [month, setMonth] = useState(() => today().slice(0, 7))
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null)
   const [adding, setAdding] = useState<'bill' | 'saving' | null>(null)
 
+  const [search, setSearch] = useState('')
+  const [kind, setKind] = useState('all')
+  const [accountId, setAccountId] = useState<number | null>(null)
   const accounts = useAccounts()
   const categories = useCategories()
   const summary = useSummary(area, month)
@@ -78,29 +91,28 @@ function AreaMoney({ area }: { area: MoneyArea }) {
   // An archived account stays visible if editing an old entry left money in it.
   const shown = accounts.data.filter((a) => a.area === area && (!a.archived || a.balance !== 0))
   const areaBills = (bills.data ?? []).filter((b) => b.area === area)
-  // What made an entry that wasn't typed in by hand, and so where it is changed.
-  const ownerPage = (row: Transaction) =>
-    row.loan_id ? '/loans' : row.project_name ? '/freelance' : null
+  const account = shown.find((a) => a.id === accountId)
+  const term = search.trim().toLowerCase()
+  const filtered = (entries.data ?? []).filter((row) => {
+    if (account && row.account_id !== account.id && row.transfer_account_id !== account.id)
+      return false
+    if (kind !== 'all' && row.kind !== kind) return false
+    if (!term) return true
+    return [
+      row.note,
+      row.category_name,
+      row.account_name,
+      row.transfer_account_name,
+      row.saving_name,
+      row.project_name,
+      row.loan_counterparty,
+    ].some((value) => value?.toLowerCase().includes(term))
+  })
+
   return (
     <>
       {head}
-      <section className="accounts" aria-label="Accounts">
-        {shown.map((account) => (
-          <div key={account.id} className="card account">
-            <span dir="auto">{account.name}</span>
-            <span className="big">
-              <Money cents={account.balance} />
-            </span>
-            <span className="meta">{labelOf(ACCOUNT_TYPES, account.type)}</span>
-          </div>
-        ))}
-        <Link className="card account add" to="/settings">
-          Add or edit accounts
-        </Link>
-      </section>
-
-      <div className="columns money-columns">
-      <section className="card">
+      <section className="card monthly-summary">
         <div className="month">
           <button
             type="button"
@@ -120,102 +132,180 @@ function AreaMoney({ area }: { area: MoneyArea }) {
             <Icon name="right" />
           </button>
         </div>
-        {summary.data && (
-          <div className="stats">
-            <Stat label="Income">
-              <Money cents={summary.data.income} tone="in" />
-            </Stat>
-            <Stat label="Expenses">
-              <Money cents={summary.data.expense} tone="out" />
-            </Stat>
-            <Stat label="Left over">
-              <Money cents={summary.data.income - summary.data.expense} />
-            </Stat>
-          </div>
-        )}
-        {!entries.data ? (
-          <QueryState queries={[entries, summary]} />
-        ) : entries.data.length === 0 ? (
-          <Empty>No entries in {monthName(month)}.</Empty>
-        ) : (
-          groupByDay(entries.data).map(([day, rows]) => (
-            <div key={day}>
-              <h3>{relativeDay(day)}</h3>
-              <ul className="rows">
-                {rows.map((row) => {
-                  const view = describeEntry(row, area)
-                  const text = (
-                    <>
-                      <span className="entry-text">
-                        <span dir="auto">{view.title}</span>
-                        <span className="meta">{view.detail}</span>
-                      </span>
-                      <Money cents={row.amount} tone={view.tone} />
-                    </>
-                  )
-                  const page = ownerPage(row)
-                  return (
-                    <li key={row.id}>
-                      {row.saving_name ? (
-                        // Changed from its saving, in the Savings card on this page.
-                        <div className="entry">{text}</div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="entry"
-                          onClick={() => (page ? navigate(page) : setEditing(row))}
-                        >
-                          {text}
-                        </button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
+        {summary.data ? (
+          <div className="money-totals">
+            <div>
+              <span className="meta">Current balance</span>
+              <Money cents={summary.data.balance} />
             </div>
-          ))
+            <div>
+              <span className="meta">Income</span>
+              <Money cents={summary.data.income} tone="in" />
+            </div>
+            <div>
+              <span className="meta">Expenses</span>
+              <Money cents={summary.data.expense} tone="out" />
+            </div>
+            <div>
+              <span className="meta">Net income</span>
+              <Money cents={summary.data.income - summary.data.expense} />
+            </div>
+          </div>
+        ) : (
+          <QueryState queries={[summary]} />
         )}
       </section>
 
-      <div className="stack side">
-        <section className="card">
+      <div className="columns money-columns">
+        <section className="card ledger">
           <div className="side-head">
-            <h2>Fixed payments</h2>
-            <button type="button" className="link-btn" onClick={() => setAdding('bill')}>
-              Add
-            </button>
+            <h2>Transactions</h2>
+            {month !== today().slice(0, 7) && (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => setMonth(today().slice(0, 7))}
+              >
+                This month
+              </button>
+            )}
           </div>
-          {!bills.data ? (
-            <QueryState queries={[bills]} />
-          ) : areaBills.length === 0 ? (
-            <Empty>Payments that come back, like the phone every month.</Empty>
+          <div className="filters">
+            <label className="search">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                aria-label="Search transactions"
+                placeholder="Search transactions"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Transaction type"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            >
+              <option value="all">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expenses</option>
+              <option value="transfer">Transfers</option>
+              <option value="loan_in">Loan in</option>
+              <option value="loan_out">Loan out</option>
+              <option value="saving_out">Saved</option>
+              <option value="saving_in">Withdrawn</option>
+            </select>
+          </div>
+          {account && (
+            <button type="button" className="account-filter" onClick={() => setAccountId(null)}>
+              <bdi>{account.name}</bdi> <Icon name="close" size={15} />
+            </button>
+          )}
+          {!entries.data ? (
+            <QueryState queries={[entries]} />
+          ) : entries.data.length === 0 ? (
+            <Empty>No entries in {monthName(month)}.</Empty>
+          ) : !filtered.length ? (
+            <div className="empty">
+              No matches.{' '}
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setKind('all')
+                  setSearch('')
+                  setAccountId(null)
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
-            <BillRows bills={areaBills} accounts={accounts.data} categories={categories.data} />
+            groupByDay(filtered).map(([day, rows]) => (
+              <div key={day}>
+                <h3>{relativeDay(day)}</h3>
+                <Activity rows={rows} area={area} onEdit={setEditing} />
+              </div>
+            ))
           )}
         </section>
-        {area === 'personal' && (
+
+        <div className="stack side">
+          <section className="card accounts">
+            <div className="side-head">
+              <h2>Accounts</h2>
+              <Link className="text-link" to={`/settings?area=${area}`}>
+                Manage <Icon name="arrow" size={16} />
+              </Link>
+            </div>
+            <ul className="rows">
+              {shown.map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    className="entry"
+                    aria-pressed={account?.id === a.id}
+                    onClick={() => setAccountId(a.id === accountId ? null : a.id)}
+                  >
+                    <span className="symbol">
+                      <Icon name={a.type === 'wallet' || a.type === 'other' ? 'money' : a.type} />
+                    </span>
+                    <span className="entry-text">
+                      <strong dir="auto">{a.name}</strong>
+                      <span className="meta">{labelOf(ACCOUNT_TYPES, a.type)}</span>
+                    </span>
+                    <Money cents={a.balance} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!shown.length && (
+              <Link className="text-link" to={`/settings?area=${area}`}>
+                Add your first account
+              </Link>
+            )}
+          </section>
+          {entries.data && <Spending rows={entries.data} />}
           <section className="card">
             <div className="side-head">
-              <h2>Savings</h2>
-              <button type="button" className="link-btn" onClick={() => setAdding('saving')}>
+              <h2>Fixed payments</h2>
+              <button type="button" className="link-btn" onClick={() => setAdding('bill')}>
                 Add
               </button>
             </div>
-            {!savings.data ? (
-              <QueryState queries={[savings]} />
-            ) : savings.data.length === 0 ? (
-              <Empty>Money of yours that someone else keeps for you.</Empty>
+            {!bills.data ? (
+              <QueryState queries={[bills]} />
+            ) : areaBills.length === 0 ? (
+              <Empty>Payments that come back, like the phone every month.</Empty>
             ) : (
-              <>
-                <span className="big">
-                  <Money cents={savings.data.reduce((sum, s) => sum + (s.hidden ? 0 : s.balance), 0)} />
-                </span>
-                <SavingList savings={savings.data} accounts={accounts.data} />
-              </>
+              <BillRows bills={areaBills} accounts={accounts.data} categories={categories.data} />
             )}
           </section>
-        )}
-      </div>
+          {area === 'personal' && (
+            <section className="card">
+              <div className="side-head">
+                <h2>Savings</h2>
+                <button type="button" className="link-btn" onClick={() => setAdding('saving')}>
+                  Add
+                </button>
+              </div>
+              {!savings.data ? (
+                <QueryState queries={[savings]} />
+              ) : savings.data.length === 0 ? (
+                <Empty>Track money you set aside and any planned deposits.</Empty>
+              ) : (
+                <>
+                  <span className="big">
+                    <Money
+                      cents={savings.data.reduce((sum, s) => sum + (s.hidden ? 0 : s.balance), 0)}
+                    />
+                  </span>
+                  <SavingList savings={savings.data} accounts={accounts.data} />
+                </>
+              )}
+            </section>
+          )}
+        </div>
       </div>
 
       {adding === 'bill' && (
@@ -230,6 +320,13 @@ function AreaMoney({ area }: { area: MoneyArea }) {
       {editing && (
         <EntryDialog
           area={area}
+          defaultAccountId={account && !account.archived ? account.id : undefined}
+          onCreated={(_, day) => {
+            setMonth(day.slice(0, 7))
+            setSearch('')
+            setKind('all')
+            setAccountId(null)
+          }}
           entry={editing === 'new' ? undefined : editing}
           accounts={accounts.data}
           categories={categories.data}

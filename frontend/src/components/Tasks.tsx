@@ -7,7 +7,7 @@ import { REPEATS, TASK_AREAS, labelOf } from '../lib/labels'
 import { Icon } from './Icon'
 import { DeleteButton, Dialog, ErrorText, Field, Form } from './ui'
 
-/** One line to type a TODO into. Anything more is set by opening it afterwards. */
+/** One line to type a task into. Anything more is set by opening it afterwards. */
 export function QuickAdd({ area, dueOn }: { area: TaskArea | null; dueOn: string | null }) {
   const [title, setTitle] = useState('')
   const [chosen, setChosen] = useState<TaskArea>('personal')
@@ -25,8 +25,8 @@ export function QuickAdd({ area, dueOn }: { area: TaskArea | null; dueOn: string
     <form className="quick-add" onSubmit={submit}>
       <input
         dir="auto"
-        aria-label="New TODO"
-        placeholder={dueOn ? 'Add something for today' : 'Add a TODO'}
+        aria-label="New task"
+        placeholder={dueOn ? 'Add a task for today' : 'Add a task'}
         maxLength={200}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -95,7 +95,7 @@ export function TaskList({ tasks, showArea }: { tasks: Task[]; showArea: boolean
     <>
       <ul className="rows">
         {tasks.map((task) => (
-          // The date is part of the key: a repeating TODO's next date is a new row to tick.
+          // The date is part of the key: a repeating task's next date is a new row to tick.
           <TaskRow
             key={`${task.id}:${task.due_on}`}
             task={task}
@@ -172,7 +172,7 @@ export function TaskDialog({
     )
 
   return (
-    <Dialog title={task ? 'Edit TODO' : 'New TODO'} onClose={onClose}>
+    <Dialog title={task ? 'Edit task' : 'New task'} onClose={onClose}>
       <Form
         onSubmit={submit}
         submitLabel="Save"

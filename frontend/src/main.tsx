@@ -5,7 +5,9 @@ import { BrowserRouter } from 'react-router'
 import App from './App.tsx'
 import { ApiError } from './api/client'
 import { ME } from './api/queries'
+import '@fontsource-variable/dm-sans'
 import './index.css'
+import './overview.css'
 
 // A 401 while signed in means the session ended: checking /me again brings up the login form.
 function onError(error: Error) {

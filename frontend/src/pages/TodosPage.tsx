@@ -32,7 +32,7 @@ export function TodosPage() {
   return (
     <>
       <header className="page-head">
-        <h1>TODOs</h1>
+        <h1>Tasks</h1>
         <Segmented
           label="Area"
           value={area ?? 'all'}
@@ -40,7 +40,7 @@ export function TodosPage() {
           onChange={(next) => navigate(next === 'all' ? '/todos' : `/todos/${next}`)}
         />
         <button type="button" className="btn primary" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={18} /> Add TODO
+          <Icon name="plus" size={18} /> Add task
         </button>
       </header>
       <section className="card">

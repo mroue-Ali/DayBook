@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useSave } from '../api/queries'
 import type {
@@ -10,6 +11,7 @@ import type {
   TransactionInput,
 } from '../api/types'
 import { today } from '../lib/dates'
+import { MONEY_AREAS, labelOf } from '../lib/labels'
 import { parseMoney, toInput } from '../lib/money'
 import { DeleteButton, Dialog, Field, Form, Segmented } from './ui'
 
@@ -25,12 +27,18 @@ export function EntryDialog({
   entry,
   accounts,
   categories,
+  chooseArea,
+  defaultAccountId,
+  onCreated,
   onClose,
 }: {
   area: MoneyArea
   entry?: Transaction
   accounts: Account[]
   categories: Category[]
+  chooseArea?: boolean
+  defaultAccountId?: number
+  onCreated?: (area: MoneyArea, day: string) => void
   onClose: () => void
 }) {
   // An edited entry may sit on an account or category that was archived since.
@@ -38,12 +46,14 @@ export function EntryDialog({
     (a) => !a.archived || a.id === entry?.account_id || a.id === entry?.transfer_account_id,
   )
   // A transfer opened from its far end keeps the area it was made in.
-  const entryArea = entry?.area ?? area
+  const [entryArea, setArea] = useState(entry?.area ?? area)
   const own = usable.filter((a) => a.area === entryArea)
 
   const [kind, setKind] = useState<EntryKind>((entry?.kind as EntryKind | undefined) ?? 'expense')
   const [amount, setAmount] = useState(entry ? toInput(entry.amount) : '')
-  const [accountId, setAccountId] = useState(entry?.account_id ?? own[0]?.id)
+  const [accountId, setAccountId] = useState<number | undefined>(
+    entry?.account_id ?? defaultAccountId ?? own[0]?.id,
+  )
   const [toId, setToId] = useState(entry?.transfer_account_id ?? undefined)
   const [categoryId, setCategoryId] = useState(entry?.category_id ?? null)
   const [day, setDay] = useState(entry?.occurred_on ?? today())
@@ -59,8 +69,7 @@ export function EntryDialog({
   const destinations = usable.filter((a) => a.id !== accountId)
   const destination = destinations.find((a) => a.id === toId) ?? destinations[0]
   const choices = categories.filter(
-    (c) =>
-      c.area === entryArea && c.kind === kind && (!c.archived || c.id === entry?.category_id),
+    (c) => c.area === entryArea && c.kind === kind && (!c.archived || c.id === entry?.category_id),
   )
 
   const submit = () => {
@@ -79,15 +88,23 @@ export function EntryDialog({
         occurred_on: day,
         note: note.trim() || null,
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: () => {
+          if (!entry) onCreated?.(entryArea, day)
+          onClose()
+        },
+      },
     )
   }
 
   return (
-    <Dialog title={entry ? 'Edit entry' : 'New entry'} onClose={onClose}>
+    <Dialog
+      title={entry ? 'Edit entry' : chooseArea ? 'Add entry' : `Add ${area} entry`}
+      onClose={onClose}
+    >
       <Form
         onSubmit={submit}
-        submitLabel="Save"
+        submitLabel={entry ? 'Save changes' : `Save ${kind}`}
         pending={save.isPending || remove.isPending}
         error={problem ?? save.error?.message ?? remove.error?.message}
         aside={
@@ -110,12 +127,38 @@ export function EntryDialog({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
+        {!entry && chooseArea && (
+          <Field label="Area">
+            <select
+              value={entryArea}
+              onChange={(event) => {
+                const next = event.target.value as MoneyArea
+                setArea(next)
+                setAccountId(usable.find((a) => a.area === next)?.id)
+                setToId(undefined)
+                setCategoryId(null)
+                setProblem(null)
+              }}
+            >
+              {MONEY_AREAS.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {(!own.length || (isTransfer && !destination)) && (
+          <Link className="text-link" to={`/settings?area=${entryArea}`}>
+            Add an account in Settings
+          </Link>
+        )}
         <div className="field-row">
           <Field label={isTransfer ? 'From' : 'Account'}>
             <select value={accountId} onChange={(e) => setAccountId(Number(e.target.value))}>
               {own.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {entry ? `${a.name} (${labelOf(MONEY_AREAS, a.area)})` : a.name}
                 </option>
               ))}
             </select>

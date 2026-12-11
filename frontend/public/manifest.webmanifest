@@ -1,9 +1,12 @@
 {
-  "name": "my money",
-  "short_name": "my money",
+  "name": "My Money",
+  "short_name": "My Money",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3f4f8",
-  "theme_color": "#6246ce",
-  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+  "background_color": "#f7f8fc",
+  "theme_color": "#6744e6",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/mark.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

@@ -68,7 +68,7 @@ export function Form({
       <div className="form-actions">
         {aside}
         <button type="submit" className="btn primary" disabled={pending}>
-          {submitLabel}
+          {pending ? 'Please wait…' : submitLabel}
         </button>
       </div>
     </form>

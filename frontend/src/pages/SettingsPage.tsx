@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { ME, useAccounts, useCategories, useSave } from '../api/queries'
 import type { Account, AccountType, Category, CategoryKind, MoneyArea } from '../api/types'
@@ -227,7 +228,8 @@ function PasswordForm() {
 
 export function SettingsPage({ username }: { username: string }) {
   const client = useQueryClient()
-  const [area, setArea] = useState<MoneyArea>('personal')
+  const [params] = useSearchParams()
+  const [area, setArea] = useState<MoneyArea>(params.get('area') === 'business' ? 'business' : 'personal')
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
   const accounts = useAccounts()
   const categories = useCategories()

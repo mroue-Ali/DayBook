@@ -32,20 +32,20 @@ export function SavingsPage() {
 
       <div className="stat-row">
         <section className="card stat">
-          <span className="meta">Saved{surprises > 0 ? ' (without the hidden ones)' : ''}</span>
+          <span className="meta">{surprises > 0 ? 'Visible savings' : 'Total saved'}</span>
           <span className="big">
             <Money cents={shown.reduce((sum, s) => sum + s.balance, 0)} />
           </span>
         </section>
         <section className="card stat">
-          <span className="meta">The plans put in each month</span>
+          <span className="meta">Planned per month</span>
           <span className="big">
             <Money cents={planned} />
           </span>
         </section>
         {surprises > 0 && (
           <section className="card stat">
-            <span className="meta">Surprises waiting</span>
+            <span className="meta">Hidden savings</span>
             <span className="big">{surprises}</span>
           </section>
         )}
@@ -53,9 +53,7 @@ export function SavingsPage() {
 
       <section className="card">
         {rows.length === 0 ? (
-          <Empty>
-            Start one: $44 every week with your uncle, or whatever you like whenever you like.
-          </Empty>
+          <Empty>Create a saving to track money you set aside, with or without a schedule.</Empty>
         ) : (
           <SavingList savings={rows} accounts={accounts.data} />
         )}

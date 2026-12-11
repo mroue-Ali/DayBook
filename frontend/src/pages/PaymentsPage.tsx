@@ -17,8 +17,8 @@ const GROUPS: { repeat: BillRepeat; title: string }[] = [
 ]
 
 const VIEWS = [
-  { value: 'dates', label: 'Real dates' },
-  { value: 'spread', label: 'Yearly per month' },
+  { value: 'dates', label: 'Due dates' },
+  { value: 'spread', label: 'Spread yearly' },
 ] as const
 
 export function PaymentsPage() {
@@ -68,7 +68,7 @@ export function PaymentsPage() {
         </section>
       </div>
 
-      <div className="columns">
+      <div className="columns payments">
         <section className="card">
           <div className="side-head">
             <h2>Month by month</h2>
@@ -140,7 +140,7 @@ export function PaymentsPage() {
           })}
           {mine.length === 0 && (
             <section className="card">
-              <Empty>Nothing yet. Add your Claude subscription, mobile units, server…</Empty>
+              <Empty>Recurring bills and subscriptions will appear here.</Empty>
             </section>
           )}
         </div>
