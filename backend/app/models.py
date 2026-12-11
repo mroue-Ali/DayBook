@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -233,6 +234,10 @@ class Saving(Base):
     due_on: Mapped[date | None]
     anchor_on: Mapped[date | None]
     note: Mapped[str | None] = mapped_column(Text)
+    # Locked: money only goes in, nothing is taken back (like what my uncle keeps).
+    locked: Mapped[bool] = mapped_column(server_default=false(), default=False)
+    # Hidden: the app doesn't show how much is there, so it is a surprise.
+    hidden: Mapped[bool] = mapped_column(server_default=false(), default=False)
     created_at: Mapped[datetime] = mapped_column(
         SaDateTime(timezone=True), server_default=func.now()
     )

@@ -114,6 +114,10 @@ export type Saving = {
   repeat: Repeat
   due_on: string | null
   note: string | null
+  /** Money only goes in. */
+  locked: boolean
+  /** The total isn't shown, for a surprise. */
+  hidden: boolean
   balance: number
   moves: SavingMove[]
 }

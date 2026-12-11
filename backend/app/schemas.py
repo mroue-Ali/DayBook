@@ -306,6 +306,8 @@ class SavingIn(BaseModel):
     repeat: Repeat = Repeat.none
     due_on: Day | None = None
     note: Note | None = None
+    locked: bool = False
+    hidden: bool = False
 
     @model_validator(mode="after")
     def _plan_is_whole(self) -> Self:
@@ -324,6 +326,8 @@ class SavingPatch(Patch):
     repeat: Repeat | None = None
     due_on: Day | None = None
     note: Note | None = None
+    locked: bool | None = None
+    hidden: bool | None = None
 
 
 class SavingMoveIn(BaseModel):
@@ -357,6 +361,8 @@ class SavingOut(Out):
     repeat: Repeat
     due_on: date | None
     note: str | None
+    locked: bool
+    hidden: bool
     balance: int
     moves: list[SavingMoveOut]
 

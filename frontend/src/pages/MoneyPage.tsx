@@ -208,7 +208,7 @@ function AreaMoney({ area }: { area: MoneyArea }) {
             ) : (
               <>
                 <span className="big">
-                  <Money cents={savings.data.reduce((sum, s) => sum + s.balance, 0)} />
+                  <Money cents={savings.data.reduce((sum, s) => sum + (s.hidden ? 0 : s.balance), 0)} />
                 </span>
                 <SavingList savings={savings.data} accounts={accounts.data} />
               </>

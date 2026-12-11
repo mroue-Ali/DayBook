@@ -139,3 +139,17 @@ def test_today_shows_the_total_and_the_plans_that_are_due(api: Api) -> None:
     assert [s["name"] for s in today["savings_due"]] == ["Due"]
     # It is his money, but not money in hand.
     assert today["personal"]["balance"] == 0
+
+
+def test_a_locked_saving_only_takes_money_in(api: Api) -> None:
+    pot = saving(api, locked=True)
+    move(api, pot, "deposit", 4_400)
+    assert "locked" in move(api, pot, "withdrawal", 100, status=409)["detail"]
+    after = api.patch(f"/savings/{pot['id']}", {"locked": False})
+    assert after["locked"] is False
+    move(api, pot, "withdrawal", 100)
+
+
+def test_a_hidden_saving_says_so(api: Api) -> None:
+    assert saving(api, hidden=True)["hidden"] is True
+    assert saving(api)["hidden"] is False

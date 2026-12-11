@@ -45,6 +45,8 @@ def savings_out(db: Session, savings: Iterable[Saving]) -> list[SavingOut]:
             repeat=saving.repeat,
             due_on=saving.due_on,
             note=saving.note,
+            locked=saving.locked,
+            hidden=saving.hidden,
             balance=saved_total(saving),
             moves=[
                 SavingMoveOut(
@@ -127,6 +129,8 @@ def add_move(
     saving = _locked(db, saving_id)
     deposit = body.kind is MoveKind.deposit
     balance = saved_total(saving)
+    if not deposit and saving.locked:
+        raise conflict("This saving is locked: money only goes in")
     if not deposit and body.amount > balance:
         raise conflict(f"Only {format_money(balance)} is saved there")
     if body.planned_for is not None and saving.due_on != body.planned_for:

@@ -6,16 +6,7 @@ import { dueLabel, midSentence, relativeDay, today } from '../lib/dates'
 import { PLAN_REPEATS, labelOf } from '../lib/labels'
 import { idOrNull } from '../lib/ids'
 import { formatMoney, parseMoney, toInput } from '../lib/money'
-import {
-  AmountField,
-  DeleteButton,
-  Dialog,
-  ErrorText,
-  Field,
-  Form,
-  IdOptions,
-  Money,
-} from './ui'
+import { AmountField, DeleteButton, Dialog, ErrorText, Field, Form, IdOptions, Money } from './ui'
 
 /** "$30.00 every week" */
 const planText = (saving: Saving) =>
@@ -27,6 +18,8 @@ export function SavingDialog({ saving, onClose }: { saving?: Saving; onClose: ()
   const [amount, setAmount] = useState(saving?.plan_amount ? toInput(saving.plan_amount) : '')
   const [dueOn, setDueOn] = useState(saving?.due_on ?? today())
   const [note, setNote] = useState(saving?.note ?? '')
+  const [locked, setLocked] = useState(saving?.locked ?? false)
+  const [hidden, setHidden] = useState(saving?.hidden ?? false)
   const [problem, setProblem] = useState<string | null>(null)
 
   const save = useSave((body: object) =>
@@ -46,6 +39,8 @@ export function SavingDialog({ saving, onClose }: { saving?: Saving; onClose: ()
         plan_amount: cents,
         due_on: planned ? dueOn : null,
         note: note.trim() || null,
+        locked,
+        hidden,
       },
       { onSuccess: onClose },
     )
@@ -112,6 +107,14 @@ export function SavingDialog({ saving, onClose }: { saving?: Saving; onClose: ()
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
+        <label className="check">
+          <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.target.checked)} />
+          Locked: money only goes in, I can’t take it back
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+          Hidden: don’t show me how much is there, surprise me
+        </label>
       </Form>
     </Dialog>
   )
@@ -158,7 +161,10 @@ export function MoveDialog({
   }
 
   return (
-    <Dialog title={deposit ? `Add to ${saving.name}` : `Take back from ${saving.name}`} onClose={onClose}>
+    <Dialog
+      title={deposit ? `Add to ${saving.name}` : `Take back from ${saving.name}`}
+      onClose={onClose}
+    >
       <Form
         onSubmit={submit}
         submitLabel={deposit ? 'Add' : 'Take back'}
@@ -169,7 +175,7 @@ export function MoveDialog({
           label="Amount ($)"
           value={amount}
           onChange={setAmount}
-          hint={`${formatMoney(saving.balance)} is saved there now`}
+          hint={saving.hidden ? undefined : `${formatMoney(saving.balance)} is saved there now`}
         />
         <div className="field-row">
           <Field label={deposit ? 'Taken from' : 'Goes into'}>
@@ -216,6 +222,7 @@ function SavingCard({ saving, onOpen }: { saving: Saving; onOpen: (open: Open) =
         <span className="entry-text">
           <strong dir="auto">{saving.name}</strong>
           <span className="meta">
+            {saving.locked && <span className="chip">Locked</span>}
             {due ? planText(saving) : 'No schedule'}
             {due && (
               <span className={due.late ? 'late' : ''}>
@@ -225,8 +232,8 @@ function SavingCard({ saving, onOpen }: { saving: Saving; onOpen: (open: Open) =
           </span>
         </span>
         <span className="loan-left">
-          <Money cents={saving.balance} />
-          <span className="meta">saved</span>
+          {saving.hidden ? <strong>Surprise</strong> : <Money cents={saving.balance} />}
+          <span className="meta">{saving.hidden ? 'hidden until you show it' : 'saved'}</span>
         </span>
       </div>
       {saving.note && <p dir="auto">{saving.note}</p>}
@@ -240,13 +247,18 @@ function SavingCard({ saving, onOpen }: { saving: Saving; onOpen: (open: Open) =
                   {relativeDay(move.moved_on)}
                   <span className="meta">{move.account_name ?? 'Outside my accounts'}</span>
                 </span>
-                <Money cents={move.amount} tone={move.kind === 'deposit' ? 'in' : 'out'} />
+                {saving.hidden ? (
+                  <span className="meta">{move.kind === 'deposit' ? 'Added' : 'Taken back'}</span>
+                ) : (
+                  <Money cents={move.amount} tone={move.kind === 'deposit' ? 'in' : 'out'} />
+                )}
                 <button
                   type="button"
                   className="link-btn"
                   disabled={removeMove.isPending}
                   onClick={() => {
-                    const question = `Remove this ${formatMoney(move.amount)}? Your accounts go back to how they were.`
+                    const what = saving.hidden ? 'this' : `this ${formatMoney(move.amount)}`
+                    const question = `Remove ${what}? Your accounts go back to how they were.`
                     if (window.confirm(question)) removeMove.mutate(move.id)
                   }}
                 >
@@ -259,10 +271,14 @@ function SavingCard({ saving, onOpen }: { saving: Saving; onOpen: (open: Open) =
         </details>
       )}
       <div className="loan-actions">
-        <button type="button" className="btn small" onClick={() => onOpen({ what: 'deposit', saving })}>
+        <button
+          type="button"
+          className="btn small"
+          onClick={() => onOpen({ what: 'deposit', saving })}
+        >
           Add money
         </button>
-        {saving.balance > 0 && (
+        {saving.balance > 0 && !saving.locked && (
           <button
             type="button"
             className="btn small"
@@ -326,7 +342,12 @@ export function SavingDueRows({ savings, accounts }: { savings: Saving[]; accoun
         })}
       </ul>
       {open && (
-        <MoveDialog saving={open} kind="deposit" accounts={accounts} onClose={() => setOpen(null)} />
+        <MoveDialog
+          saving={open}
+          kind="deposit"
+          accounts={accounts}
+          onClose={() => setOpen(null)}
+        />
       )}
     </>
   )

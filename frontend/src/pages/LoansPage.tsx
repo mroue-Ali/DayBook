@@ -4,10 +4,15 @@ import { useAccounts, useCategories, useLoans, useSave } from '../api/queries'
 import type { Loan, MoneyArea } from '../api/types'
 import { Icon } from '../components/Icon'
 import { LoanDialog, PaymentDialog } from '../components/LoanDialogs'
+import { LoanPlan } from '../components/LoanPlan'
 import { Empty, ErrorText, Money, QueryState, Segmented } from '../components/ui'
 import { dueLabel, relativeDay } from '../lib/dates'
 import { LOAN_KINDS, MONEY_AREAS, labelOf } from '../lib/labels'
 import { formatMoney } from '../lib/money'
+import { monthlyPlan } from '../lib/plan'
+
+const planOf = (loan: Loan) =>
+  loan.due_on && !loan.settled ? monthlyPlan(loan.remaining, loan.due_on) : null
 
 const FILTERS = [{ value: 'all', label: 'All' }, ...MONEY_AREAS] as const
 
@@ -16,6 +21,7 @@ type Open = { what: 'new' } | { what: 'edit' | 'pay'; loan: Loan }
 function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: (open: Open) => void }) {
   const removePayment = useSave((id: number) => api(`/loans/${loan.id}/payments/${id}`, 'DELETE'))
   const due = loan.due_on ? dueLabel(loan.due_on) : null
+  const plan = planOf(loan)
   return (
     <li className="loan">
       <div className="entry">
@@ -40,6 +46,13 @@ function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: (open: Open) => void }
       </div>
       {loan.paid > 0 && !loan.settled && (
         <progress value={loan.paid} max={loan.amount} aria-label="Paid so far" />
+      )}
+      {plan && (
+        <p className="meta">
+          {plan.months === 1
+            ? `Pay ${formatMoney(plan.perMonth)} by the due date to cover it.`
+            : `Plan: ${formatMoney(plan.perMonth)} a month for ${plan.months} months covers it.`}
+        </p>
       )}
       {loan.note && <p dir="auto">{loan.note}</p>}
       {loan.payments.length > 0 && (
@@ -140,6 +153,7 @@ export function LoansPage() {
               )
             })}
           </div>
+          <LoanPlan loans={rows} />
           {settled.length > 0 && (
             <details className="card">
               <summary>Settled ({settled.length})</summary>
