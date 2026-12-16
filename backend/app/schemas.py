@@ -503,6 +503,7 @@ class HabitOut(Out):
     notes: str | None
     weekdays: list[int] | None
     starts_on: date
+    earliest_start: date
     has_past: bool  # a change makes a new version, and it can only be stopped
 
 

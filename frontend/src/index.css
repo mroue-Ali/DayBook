@@ -398,7 +398,7 @@ button.entry:hover,
 
 /* Arabic reads right to left inside its own box, but the box stays at the row's start. */
 .entry-text > *,
-.task-title {
+.task-body > * {
   justify-self: start;
 }
 
@@ -721,7 +721,7 @@ input.amount {
   width: auto;
 }
 
-.quick-add .weekdays {
+.weekdays {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
@@ -781,7 +781,7 @@ input.amount {
   background: var(--accent-soft);
 }
 
-.error-text {
+.quick-add .error-text {
   flex-basis: 100%;
 }
 

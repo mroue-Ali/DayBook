@@ -460,6 +460,9 @@ class Habit(Base):
     starts_on: Mapped[date]
     # The last day it happens. Always None when it happens once.
     ends_on: Mapped[date | None]
+    # Set when it replaced an earlier version: the day after that one ended. Starting sooner
+    # would show both on the same day.
+    not_before: Mapped[date | None]
     # A new version copies it, so a changed habit keeps its place in the list.
     created_at: Mapped[datetime] = mapped_column(
         SaDateTime(timezone=True), server_default=func.now()

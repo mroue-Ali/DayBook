@@ -206,3 +206,14 @@ def test_a_ticked_one_date_habit(api: Api, clock: FakeClock) -> None:
     clock.advance(days=1)
     change(api, old, title="Other", status=409)
     api.delete(f"/habits/{old['id']}", status=409)
+
+
+def test_a_new_version_cant_start_before_the_old_one_ends(api: Api, clock: FakeClock) -> None:
+    row = habit(api, "1 page")
+    tick(api, row)
+    row = change(api, row, title="2 pages")
+    assert row["earliest_start"] == "2026-12-04"
+    change(api, row, starts_on=TODAY, status=400)
+    assert month(api)[TODAY] == [("1 page", True)]
+    change(api, row, starts_on="2026-12-06")
+    assert change(api, row, starts_on="2026-12-04")["starts_on"] == "2026-12-04"

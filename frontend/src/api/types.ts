@@ -174,11 +174,12 @@ export type Habit = {
   notes: string | null
   weekdays: number[] | null
   starts_on: string
+  earliest_start: string
   /** It has days that can't change any more, so it can be stopped but not deleted. */
   has_past: boolean
 }
 
-export type HabitInput = Omit<Habit, 'id' | 'has_past'>
+export type HabitInput = Omit<Habit, 'id' | 'earliest_start' | 'has_past'>
 
 export type DayHabit = { id: number; title: string; notes: string | null; done: boolean }
 

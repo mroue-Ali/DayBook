@@ -54,6 +54,10 @@ def _kept(db: Session, habit: Habit, today: date) -> date:
     return today if db.get(HabitTick, (habit.id, today)) else today - DAY
 
 
+def _earliest(habit: Habit, today: date) -> date:
+    return max(today, habit.not_before or today)
+
+
 def _out(db: Session, habit: Habit, today: date) -> HabitOut:
     return HabitOut(
         id=habit.id,
@@ -61,6 +65,7 @@ def _out(db: Session, habit: Habit, today: date) -> HabitOut:
         notes=habit.notes,
         weekdays=habit.weekdays,
         starts_on=habit.starts_on,
+        earliest_start=_earliest(habit, today),
         has_past=habit.starts_on <= _kept(db, habit, today),
     )
 
@@ -138,8 +143,8 @@ def change_habit(
     habit, kept = _changeable(db, habit_id, today)
     new = (body.title, body.notes or None, body.weekdays)
     if habit.starts_on > kept:
-        if body.starts_on < today:
-            raise bad_request("It can't start in the past")
+        if body.starts_on < (earliest := _earliest(habit, today)):
+            raise bad_request(f"It can't start before {earliest:%d %b}")
         habit.title, habit.notes, habit.weekdays = new
         habit.starts_on = body.starts_on
     elif new != (habit.title, habit.notes, habit.weekdays):
@@ -151,6 +156,7 @@ def change_habit(
             notes=body.notes or None,
             weekdays=body.weekdays,
             starts_on=max(body.starts_on, kept + DAY),
+            not_before=kept + DAY,
             created_at=habit.created_at,
         )
         db.add(habit)

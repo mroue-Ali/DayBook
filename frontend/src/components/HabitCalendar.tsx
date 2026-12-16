@@ -88,6 +88,11 @@ export function HabitCalendar() {
                       <span className="task-title" dir="auto">
                         {habit.title}
                       </span>
+                      {habit.notes && (
+                        <span className="meta" dir="auto">
+                          {habit.notes}
+                        </span>
+                      )}
                       <span className="meta">
                         {habit.done ? (
                           <span className="with-icon">

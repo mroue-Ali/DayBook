@@ -203,7 +203,7 @@ export function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => 
             <input
               type="date"
               required
-              min={today()}
+              min={habit?.earliest_start ?? today()}
               value={startsOn}
               onChange={(e) => setStartsOn(e.target.value)}
             />
