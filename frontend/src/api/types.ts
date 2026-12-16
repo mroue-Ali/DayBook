@@ -1,7 +1,7 @@
 // Mirrors backend/app/schemas.py. Amounts are cents, days are YYYY-MM-DD.
 
 export type MoneyArea = 'personal' | 'business'
-export type TaskArea = 'work' | 'personal' | 'religious'
+export type TaskArea = 'work' | 'personal'
 export type AccountType = 'cash' | 'bank' | 'wallet' | 'card' | 'other'
 export type CategoryKind = 'income' | 'expense'
 export type EntryKind = CategoryKind | 'transfer'
@@ -166,6 +166,25 @@ export type Done = {
   completed_on: string
   can_undo: boolean
 }
+
+/** Something to do on certain days. Monday is 0; no weekdays means once, on `starts_on`. */
+export type Habit = {
+  id: number
+  title: string
+  notes: string | null
+  weekdays: number[] | null
+  starts_on: string
+  /** It has days that can't change any more, so it can be stopped but not deleted. */
+  has_past: boolean
+}
+
+export type HabitInput = Omit<Habit, 'id' | 'has_past'>
+
+export type DayHabit = { id: number; title: string; notes: string | null; done: boolean }
+
+export type HabitDay = { day: string; habits: DayHabit[] }
+
+export type HabitMonth = { today: string; days: HabitDay[] }
 
 export type Today = {
   date: string

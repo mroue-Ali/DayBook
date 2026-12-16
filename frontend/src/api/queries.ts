@@ -5,6 +5,9 @@ import type {
   Bill,
   Category,
   Done,
+  Habit,
+  HabitDay,
+  HabitMonth,
   Loan,
   MoneyArea,
   Project,
@@ -45,6 +48,12 @@ export const useTransactions = (area: MoneyArea, month: string) =>
 const areaQuery = (area: TaskArea | null) => (area ? `?area=${area}` : '')
 export const useTasks = (area: TaskArea | null) => useGet<Task[]>(`/tasks${areaQuery(area)}`)
 export const useDone = (area: TaskArea | null) => useGet<Done[]>(`/tasks/done${areaQuery(area)}`)
+
+export const useHabits = () => useGet<Habit[]>('/habits')
+/** Today and tomorrow. */
+export const useHabitDays = () => useGet<HabitDay[]>('/habits/today')
+export const useHabitMonth = (month: string) =>
+  useGet<HabitMonth>(`/habits/days?month=${month}`)
 
 /**
  * A change on the server. Everything on screen is loaded again afterwards: one entry moves

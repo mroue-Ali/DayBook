@@ -449,11 +449,6 @@ button.entry:hover,
   color: var(--accent);
 }
 
-.chip.religious {
-  background: var(--in-soft);
-  color: var(--in);
-}
-
 .chip.saving {
   background: var(--in-soft);
   color: var(--in);

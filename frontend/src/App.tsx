@@ -4,6 +4,7 @@ import { ApiError } from './api/client'
 import { useMe } from './api/queries'
 import { Navigation } from './components/Navigation'
 import { QueryState } from './components/ui'
+import { useNewDay } from './lib/useNewDay'
 import { FreelancePage } from './pages/FreelancePage'
 import { LoansPage } from './pages/LoansPage'
 import { LoginPage } from './pages/LoginPage'
@@ -20,6 +21,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  useNewDay()
   const me = useMe()
   if (me.error instanceof ApiError && me.error.status === 401) return <LoginPage />
   if (!me.data) return <QueryState queries={[me]} />

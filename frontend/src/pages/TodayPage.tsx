@@ -13,6 +13,7 @@ import {
 import type { MoneyArea, Summary, Today, Transaction } from '../api/types'
 import { Activity } from '../components/Activity'
 import { EntryDialog } from '../components/EntryDialog'
+import { HabitChecklist } from '../components/Habits'
 import { Icon, type IconName } from '../components/Icon'
 import { DoneList, QuickAdd, TaskList } from '../components/Tasks'
 import { Upcoming } from '../components/Upcoming'
@@ -222,6 +223,15 @@ function Overview({ data }: { data: Today }) {
             {ready && (
               <Upcoming data={data} accounts={accounts.data} categories={categories.data} />
             )}
+            <section className="card daily">
+              <div className="side-head">
+                <h2>Religious</h2>
+                <Link className="text-link" to="/todos/religious">
+                  Calendar <Icon name="arrow" size={16} />
+                </Link>
+              </div>
+              <HabitChecklist />
+            </section>
             <section className="card daily">
               <div className="side-head">
                 <h2>

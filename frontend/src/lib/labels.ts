@@ -18,7 +18,6 @@ export const MONEY_AREAS: Options<MoneyArea> = [
 export const TASK_AREAS: Options<TaskArea> = [
   { value: 'work', label: 'Work' },
   { value: 'personal', label: 'Personal' },
-  { value: 'religious', label: 'Religious' },
 ]
 
 export const ACCOUNT_TYPES: Options<AccountType> = [
