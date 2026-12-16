@@ -480,6 +480,49 @@ class DoneOut(Out):
     can_undo: bool
 
 
+# --- habits --------------------------------------------------------------------------------
+
+Weekday = Annotated[int, Field(strict=True, ge=0, le=6)]  # Monday is 0
+
+
+class HabitIn(BaseModel):
+    title: Title
+    notes: Note | None = None
+    weekdays: Annotated[list[Weekday], Field(min_length=1)] | None  # None: once, on starts_on
+    starts_on: Day
+
+    @field_validator("weekdays")
+    @classmethod
+    def _in_order(cls, value: list[int] | None) -> list[int] | None:
+        return None if value is None else sorted(set(value))
+
+
+class HabitOut(Out):
+    id: int
+    title: str
+    notes: str | None
+    weekdays: list[int] | None
+    starts_on: date
+    has_past: bool  # a change makes a new version, and it can only be stopped
+
+
+class DayHabitOut(Out):
+    id: int
+    title: str
+    notes: str | None
+    done: bool
+
+
+class HabitDayOut(Out):
+    day: date
+    habits: list[DayHabitOut]
+
+
+class HabitMonthOut(Out):
+    today: date
+    days: list[HabitDayOut]
+
+
 # --- today ---------------------------------------------------------------------------------
 
 

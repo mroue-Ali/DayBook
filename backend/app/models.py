@@ -4,12 +4,14 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
+    ARRAY,
     BigInteger,
     CheckConstraint,
     Enum,
     ForeignKey,
     Index,
     MetaData,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -440,3 +442,37 @@ class TaskCompletion(Base):
     completed_on: Mapped[date] = mapped_column(index=True)
 
     task: Mapped[Task] = relationship()
+
+
+class Habit(Base):
+    """Something to do on certain days. Once it has past days, a change ends this row and
+    starts a new one, so the past keeps showing what was asked at the time."""
+
+    __tablename__ = "habits"
+    __table_args__ = (
+        CheckConstraint("weekdays IS NULL OR cardinality(weekdays) > 0", name="weekdays_not_empty"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+    # Monday is 0. None means it happens once, on starts_on.
+    weekdays: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
+    starts_on: Mapped[date]
+    # The last day it happens. Always None when it happens once.
+    ends_on: Mapped[date | None]
+    # A new version copies it, so a changed habit keeps its place in the list.
+    created_at: Mapped[datetime] = mapped_column(
+        SaDateTime(timezone=True), server_default=func.now()
+    )
+
+
+class HabitTick(Base):
+    """A habit done on a day. What was missed is computed, never stored."""
+
+    __tablename__ = "habit_ticks"
+
+    habit_id: Mapped[int] = mapped_column(
+        ForeignKey("habits.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(primary_key=True)
