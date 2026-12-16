@@ -31,7 +31,7 @@ def test_today_brings_everything_together(api: Api) -> None:
 
     for title, due_on in (("late", "2026-12-01"), ("now", TODAY), ("tomorrow", "2026-12-04")):
         api.post("/tasks", {"area": "work", "title": title, "due_on": due_on})
-    done = api.post("/tasks", {"area": "religious", "title": "Fajr", "due_on": TODAY})
+    done = api.post("/tasks", {"area": "personal", "title": "Dishes", "due_on": TODAY})
     api.call("POST", f"/tasks/{done['id']}/complete", {"due_on": TODAY})
 
     today = api.get("/today")
@@ -41,4 +41,4 @@ def test_today_brings_everything_together(api: Api) -> None:
     assert (today["i_owe"], today["owed_to_me"]) == (6_000, 2_000)
     assert [row["counterparty"] for row in today["loans_due"]] == ["Overdue", "In a week"]
     assert [t["title"] for t in today["tasks"]] == ["late", "now"]
-    assert [t["title"] for t in today["done_today"]] == ["Fajr"]
+    assert [t["title"] for t in today["done_today"]] == ["Dishes"]

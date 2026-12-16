@@ -43,7 +43,6 @@ class MoneyArea(StrEnum):
 class TaskArea(StrEnum):
     work = "work"
     personal = "personal"
-    religious = "religious"
 
 
 class AccountType(StrEnum):

@@ -59,7 +59,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        migrate.upgrade(settings.database_url)
+        migrate.upgrade(settings.database_url, settings.timezone)
         with ctx.sessionmaker() as db:
             ensure_user(db, settings)
             db.commit()

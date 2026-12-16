@@ -18,10 +18,9 @@ def open_titles(api: Api, query: str = "") -> list[str]:
 def test_areas_are_separate_lists(api: Api) -> None:
     task(api, "Invoice Rana", area="work")
     task(api, "Buy milk", area="personal")
-    task(api, "Read a page of Quran", area="religious")
-    assert open_titles(api, "?area=religious") == ["Read a page of Quran"]
-    assert len(open_titles(api)) == 3
-    task(api, area="hobby", status=422)
+    assert open_titles(api, "?area=work") == ["Invoice Rana"]
+    assert len(open_titles(api)) == 2
+    task(api, area="religious", status=422)  # those are habits
 
 
 def test_soonest_first_then_important_then_undated(api: Api) -> None:
@@ -64,7 +63,7 @@ def test_a_repeating_task_moves_to_the_next_date(api: Api) -> None:
 
 
 def test_a_missed_daily_task_is_not_piled_up(api: Api) -> None:
-    row = task(api, "Fajr", area="religious", due_on="2026-11-30", repeat="daily")
+    row = task(api, "Water the plants", due_on="2026-11-30", repeat="daily")
     assert complete(api, row)["due_on"] == "2026-12-04"
 
 
@@ -74,7 +73,7 @@ def test_finishing_early_skips_that_occurrence(api: Api) -> None:
 
 
 def test_tapping_done_twice_counts_once(api: Api) -> None:
-    row = task(api, "Fajr", due_on=TODAY, repeat="daily")
+    row = task(api, "Water the plants", due_on=TODAY, repeat="daily")
     complete(api, row)
     complete(api, row, status=409)
     once = task(api, "Once")
@@ -84,7 +83,7 @@ def test_tapping_done_twice_counts_once(api: Api) -> None:
 
 
 def test_only_the_latest_completion_can_be_undone(api: Api, clock: FakeClock) -> None:
-    row = task(api, "Fajr", due_on=TODAY, repeat="daily")
+    row = task(api, "Water the plants", due_on=TODAY, repeat="daily")
     row = complete(api, row)
     clock.advance(days=1)
     complete(api, row)
