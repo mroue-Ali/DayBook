@@ -13,11 +13,14 @@ for one person, hosted on my own server.
   count differently (see below).
 - **Freelance:** a timer per project at its own price per hour. What a project owes me grows
   with the time and goes down when I'm paid.
-- **TODOs:** work, personal and religious, with dates and repeats.
+- **Tasks:** work and personal, with dates and repeats.
+- **Religious:** a daily checklist of habits, every day, on chosen weekdays or on one date. Only
+  today can be ticked; a calendar shows past and coming days.
 
 What's decided and what comes next:
 [first design](docs/superpowers/specs/2026-12-03-web-restructure-design.md), then
-[fixed payments, savings and freelance](docs/superpowers/specs/2026-12-07-everyday-money-design.md).
+[fixed payments, savings and freelance](docs/superpowers/specs/2026-12-07-everyday-money-design.md),
+then [the religious checklist](docs/superpowers/specs/2026-12-17-religious-checklist-design.md).
 
 ```
 backend/    FastAPI, SQLAlchemy, Alembic, Postgres. Also serves the built frontend.

@@ -721,7 +721,67 @@ input.amount {
   width: auto;
 }
 
-.quick-add .error-text {
+.quick-add .weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.columns.habits {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.26fr);
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 18px;
+}
+
+.calendar-head {
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.calendar-day {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 54px;
+  padding: 4px 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: var(--well);
+}
+
+.calendar-day span {
+  min-height: 1.2em;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.calendar-day:hover {
+  background: var(--hover);
+}
+
+.calendar-day.all {
+  background: var(--in-soft);
+}
+
+.calendar-day.all span {
+  color: var(--in);
+}
+
+.calendar-day[aria-current] {
+  border-color: var(--accent);
+}
+
+.calendar-day[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+
+.error-text {
   flex-basis: 100%;
 }
 
@@ -1107,7 +1167,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .page-head .segmented { order: 3; width: 100%; }
   .segmented button { padding-inline: 8px; }
   .page-head .btn { min-height: 40px; font-size: .93rem; padding-inline: 12px; }
-  .columns, .columns.even { grid-template-columns: minmax(0,1fr); }
+  .columns, .columns.even, .columns.habits { grid-template-columns: minmax(0,1fr); }
   .card { padding: 17px; }
   .login-panel { padding: 0 24px 24px; }
   .stats { grid-template-columns: repeat(auto-fit,minmax(80px,1fr)); gap: 8px; padding: 10px; }
