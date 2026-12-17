@@ -4,7 +4,6 @@ import type {
   LoanKind,
   MoneyArea,
   Repeat,
-  TaskArea,
   Transaction,
 } from '../api/types'
 
@@ -13,11 +12,6 @@ type Options<T extends string> = readonly { value: T; label: string }[]
 export const MONEY_AREAS: Options<MoneyArea> = [
   { value: 'personal', label: 'Personal' },
   { value: 'business', label: 'Business' },
-]
-
-export const TASK_AREAS: Options<TaskArea> = [
-  { value: 'work', label: 'Work' },
-  { value: 'personal', label: 'Personal' },
 ]
 
 export const ACCOUNT_TYPES: Options<AccountType> = [

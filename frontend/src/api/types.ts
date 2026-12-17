@@ -1,7 +1,6 @@
 // Mirrors backend/app/schemas.py. Amounts are cents, days are YYYY-MM-DD.
 
 export type MoneyArea = 'personal' | 'business'
-export type TaskArea = 'work' | 'personal'
 export type AccountType = 'cash' | 'bank' | 'wallet' | 'card' | 'other'
 export type CategoryKind = 'income' | 'expense'
 export type EntryKind = CategoryKind | 'transfer'
@@ -148,7 +147,6 @@ export type WorkSession = {
 
 export type Task = {
   id: number
-  area: TaskArea
   title: string
   notes: string | null
   important: boolean
@@ -159,7 +157,6 @@ export type Task = {
 export type Done = {
   id: number
   task_id: number
-  area: TaskArea
   title: string
   repeat: Repeat
   due_on: string | null
@@ -187,6 +184,36 @@ export type HabitDay = { day: string; habits: DayHabit[] }
 
 export type HabitMonth = { today: string; days: HabitDay[] }
 
+export type Stage = 'todo' | 'doing' | 'done'
+
+/** A work board is a freelance project or a list. Exactly one of them is set. */
+export type BoardRef = { project_id: number | null; list_id: number | null }
+
+export type Card = BoardRef & {
+  id: number
+  board: string
+  title: string
+  notes: string | null
+  important: boolean
+  due_on: string | null
+  stage: Stage
+  done_on: string | null
+}
+
+export type CardInput = BoardRef &
+  Pick<Card, 'title'> &
+  Partial<Pick<Card, 'notes' | 'important' | 'due_on' | 'stage'>>
+
+export type Board = BoardRef & {
+  name: string
+  archived: boolean
+  /** Every card, also the ones not in `cards`. */
+  total: number
+  /** Finished too long ago to be in `cards`. */
+  older_done: number
+  cards: Card[]
+}
+
 export type Today = {
   date: string
   personal: Summary
@@ -200,4 +227,6 @@ export type Today = {
   freelance_pending: number
   tasks: Task[]
   done_today: Done[]
+  cards: Card[]
+  cards_done: Card[]
 }

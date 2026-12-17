@@ -3,6 +3,9 @@ import { api } from './client'
 import type {
   Account,
   Bill,
+  Board,
+  BoardRef,
+  Card,
   Category,
   Done,
   Habit,
@@ -14,7 +17,6 @@ import type {
   Saving,
   Summary,
   Task,
-  TaskArea,
   Today,
   Transaction,
   WorkSession,
@@ -45,9 +47,13 @@ export const useSummary = (area: MoneyArea, month: string) =>
 export const useTransactions = (area: MoneyArea, month: string) =>
   useGet<Transaction[]>(`/transactions?area=${area}&month=${month}`)
 
-const areaQuery = (area: TaskArea | null) => (area ? `?area=${area}` : '')
-export const useTasks = (area: TaskArea | null) => useGet<Task[]>(`/tasks${areaQuery(area)}`)
-export const useDone = (area: TaskArea | null) => useGet<Done[]>(`/tasks/done${areaQuery(area)}`)
+export const useTasks = () => useGet<Task[]>('/tasks')
+export const useDone = () => useGet<Done[]>('/tasks/done')
+
+export const useWork = () => useGet<Board[]>('/work')
+/** Every finished card of a board. */
+export const useAllDone = ({ project_id, list_id }: BoardRef) =>
+  useGet<Card[]>(`/work/done?${list_id === null ? `project_id=${project_id}` : `list_id=${list_id}`}`)
 
 export const useHabits = () => useGet<Habit[]>('/habits')
 /** Today and tomorrow. */

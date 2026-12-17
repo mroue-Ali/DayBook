@@ -9,12 +9,14 @@ import {
   useSavings,
   useToday,
   useTransactions,
+  useWork,
 } from '../api/queries'
 import type { MoneyArea, Summary, Today, Transaction } from '../api/types'
 import { Activity } from '../components/Activity'
 import { EntryDialog } from '../components/EntryDialog'
 import { HabitChecklist } from '../components/Habits'
 import { Icon, type IconName } from '../components/Icon'
+import { DueCards, DoneCards } from '../components/DueCards'
 import { DoneList, QuickAdd, TaskList } from '../components/Tasks'
 import { Upcoming } from '../components/Upcoming'
 import { ErrorText, Money, QueryState } from '../components/ui'
@@ -126,7 +128,9 @@ function Overview({ data }: { data: Today }) {
   const accounts = useAccounts()
   const categories = useCategories()
   const savings = useSavings()
+  const work = useWork()
   const entries = useTransactions(area, data.date.slice(0, 7))
+  const doneToday = data.done_today.length + data.cards_done.length
   const ready = accounts.data && categories.data
   const month = new Date(data.date + 'T00:00:00').toLocaleString('en', { month: 'long' })
   const totalSaved = savings.data?.reduce(
@@ -235,17 +239,19 @@ function Overview({ data }: { data: Today }) {
             <section className="card daily">
               <div className="side-head">
                 <h2>
-                  Today’s tasks <span className="count">{data.tasks.length}</span>
+                  Today’s tasks <span className="count">{data.tasks.length + data.cards.length}</span>
                 </h2>
                 <Link className="text-link" to="/todos">
                   All tasks <Icon name="arrow" size={16} />
                 </Link>
               </div>
-              <QuickAdd area={null} dueOn={data.date} />
-              <TaskList tasks={data.tasks} showArea />
-              {data.done_today.length > 0 && (
+              <QuickAdd dueOn={data.date} boards={work.data?.filter((b) => !b.archived)} />
+              <DueCards cards={data.cards} />
+              <TaskList tasks={data.tasks} />
+              {doneToday > 0 && (
                 <details>
-                  <summary>Completed today ({data.done_today.length})</summary>
+                  <summary>Completed today ({doneToday})</summary>
+                  <DoneCards cards={data.cards_done} boards={work.data ?? []} />
                   <DoneList rows={data.done_today} />
                 </details>
               )}

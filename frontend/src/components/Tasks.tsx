@@ -1,25 +1,35 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { useSave } from '../api/queries'
-import type { Done, Repeat, Task, TaskArea } from '../api/types'
+import type { Board, Done, Repeat, Task } from '../api/types'
 import { dueLabel, relativeDay, today } from '../lib/dates'
-import { REPEATS, TASK_AREAS, labelOf } from '../lib/labels'
+import { REPEATS, labelOf } from '../lib/labels'
+import { boardKey, boardRef } from '../lib/work'
 import { Icon } from './Icon'
 import { DeleteButton, Dialog, ErrorText, Field, Form } from './ui'
 
-/** One line to type a task into. Anything more is set by opening it afterwards. */
-export function QuickAdd({ area, dueOn }: { area: TaskArea | null; dueOn: string | null }) {
+const PERSONAL = 'personal'
+
+/**
+ * One line to type a task into. Anything more is set by opening it afterwards. With `boards`
+ * it can also be a card on one of them.
+ */
+export function QuickAdd({ dueOn, boards = [] }: { dueOn: string | null; boards?: Board[] }) {
   const [title, setTitle] = useState('')
-  const [chosen, setChosen] = useState<TaskArea>('personal')
-  const save = useSave((body: object) => api('/tasks', 'POST', body))
+  const [chosen, setChosen] = useState(PERSONAL)
+  // A board can be archived or deleted while it is chosen.
+  const where = boards.some((board) => boardKey(board) === chosen) ? chosen : PERSONAL
+  const save = useSave(() => {
+    const ref = boardRef(where)
+    return ref
+      ? api('/work/cards', 'POST', { ...ref, title, due_on: dueOn })
+      : api('/tasks', 'POST', { title, due_on: dueOn })
+  })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!title.trim() || save.isPending) return
-    save.mutate(
-      { title, area: area ?? chosen, due_on: dueOn },
-      { onSuccess: () => setTitle('') },
-    )
+    save.mutate(undefined, { onSuccess: () => setTitle('') })
   }
   return (
     <form className="quick-add" onSubmit={submit}>
@@ -31,15 +41,12 @@ export function QuickAdd({ area, dueOn }: { area: TaskArea | null; dueOn: string
         value={title}
         onChange={(e) => setTitle(e.target.value)}
       />
-      {area === null && (
-        <select
-          aria-label="Area"
-          value={chosen}
-          onChange={(e) => setChosen(e.target.value as TaskArea)}
-        >
-          {TASK_AREAS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
+      {boards.length > 0 && (
+        <select aria-label="Where" value={where} onChange={(e) => setChosen(e.target.value)}>
+          <option value={PERSONAL}>Personal</option>
+          {boards.map((board) => (
+            <option key={boardKey(board)} value={boardKey(board)}>
+              {board.name}
             </option>
           ))}
         </select>
@@ -52,7 +59,7 @@ export function QuickAdd({ area, dueOn }: { area: TaskArea | null; dueOn: string
   )
 }
 
-function TaskRow({ task, showArea, onOpen }: { task: Task; showArea: boolean; onOpen: () => void }) {
+function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const complete = useSave(() =>
     api(`/tasks/${task.id}/complete`, 'POST', { due_on: task.due_on }),
   )
@@ -74,7 +81,6 @@ function TaskRow({ task, showArea, onOpen }: { task: Task; showArea: boolean; on
         </span>
         <span className="meta">
           {task.important && <span className="chip important">Important</span>}
-          {showArea && <span className={`chip ${task.area}`}>{labelOf(TASK_AREAS, task.area)}</span>}
           {due && <span className={due.late ? 'late' : ''}>{due.text}</span>}
           {task.repeat !== 'none' && (
             <span className="with-icon">
@@ -89,7 +95,7 @@ function TaskRow({ task, showArea, onOpen }: { task: Task; showArea: boolean; on
   )
 }
 
-export function TaskList({ tasks, showArea }: { tasks: Task[]; showArea: boolean }) {
+export function TaskList({ tasks }: { tasks: Task[] }) {
   const [open, setOpen] = useState<Task | null>(null)
   return (
     <>
@@ -99,7 +105,6 @@ export function TaskList({ tasks, showArea }: { tasks: Task[]; showArea: boolean
           <TaskRow
             key={`${task.id}:${task.due_on}`}
             task={task}
-            showArea={showArea}
             onOpen={() => setOpen(task)}
           />
         ))}
@@ -146,15 +151,12 @@ export function DoneList({ rows }: { rows: Done[] }) {
 
 export function TaskDialog({
   task,
-  area: startArea = 'personal',
   onClose,
 }: {
   task?: Task
-  area?: TaskArea
   onClose: () => void
 }) {
   const [title, setTitle] = useState(task?.title ?? '')
-  const [area, setArea] = useState(task?.area ?? startArea)
   const [dueOn, setDueOn] = useState(task?.due_on ?? '')
   const [repeat, setRepeat] = useState<Repeat>(task?.repeat ?? 'none')
   const [important, setImportant] = useState(task?.important ?? false)
@@ -167,7 +169,7 @@ export function TaskDialog({
 
   const submit = () =>
     save.mutate(
-      { title, area, due_on: dueOn || null, repeat, important, notes: notes.trim() || null },
+      { title, due_on: dueOn || null, repeat, important, notes: notes.trim() || null },
       { onSuccess: onClose },
     )
 
@@ -199,15 +201,6 @@ export function TaskDialog({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-        </Field>
-        <Field label="Area">
-          <select value={area} onChange={(e) => setArea(e.target.value as TaskArea)}>
-            {TASK_AREAS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
         </Field>
         <div className="field-row">
           <Field label={repeat === 'none' ? 'Date (optional)' : 'Next date'}>

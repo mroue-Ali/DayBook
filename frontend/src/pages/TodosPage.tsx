@@ -1,18 +1,17 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Navigate, useNavigate, useParams } from 'react-router'
 import { useDone, useTasks } from '../api/queries'
-import type { Task, TaskArea } from '../api/types'
+import type { Task } from '../api/types'
 import { HabitCalendar } from '../components/HabitCalendar'
 import { HabitChecklist, HabitDialog, HabitList } from '../components/Habits'
 import { Icon } from '../components/Icon'
 import { DoneList, QuickAdd, TaskDialog, TaskList } from '../components/Tasks'
 import { Empty, QueryState, Segmented } from '../components/ui'
 import { today } from '../lib/dates'
-import { TASK_AREAS } from '../lib/labels'
 
 const TABS = [
-  { value: 'all', label: 'All' },
-  ...TASK_AREAS,
+  { value: 'work', label: 'Work' },
+  { value: 'personal', label: 'Personal' },
   { value: 'religious', label: 'Religious' },
 ] as const
 
@@ -27,14 +26,14 @@ function group(tasks: Task[]): { title: string; tasks: Task[] }[] {
   ].filter((g) => g.tasks.length > 0)
 }
 
-function TaskView({ area }: { area: TaskArea | null }) {
-  const tasks = useTasks(area)
-  const done = useDone(area)
+function PersonalView() {
+  const tasks = useTasks()
+  const done = useDone()
 
   return (
     <>
       <section className="card">
-        <QuickAdd area={area} dueOn={null} />
+        <QuickAdd dueOn={null} />
         {!tasks.data ? (
           <QueryState queries={[tasks]} />
         ) : tasks.data.length === 0 ? (
@@ -43,7 +42,7 @@ function TaskView({ area }: { area: TaskArea | null }) {
           group(tasks.data).map((g) => (
             <div key={g.title}>
               <h3>{g.title}</h3>
-              <TaskList tasks={g.tasks} showArea={area === null} />
+              <TaskList tasks={g.tasks} />
             </div>
           ))
         )}
@@ -80,10 +79,9 @@ function ReligiousView() {
 export function TodosPage() {
   const navigate = useNavigate()
   const params = useParams()
-  const tab = TABS.find((o) => o.value === params.area)?.value ?? 'all'
-  const area = TASK_AREAS.find((o) => o.value === tab)?.value ?? null
-  const religious = tab === 'religious'
+  const tab = TABS.find((o) => o.value === params.area)?.value
   const [adding, setAdding] = useState(false)
+  if (!tab) return <Navigate to="/todos/work" replace />
   const close = () => setAdding(false)
 
   return (
@@ -94,19 +92,19 @@ export function TodosPage() {
           label="Section"
           value={tab}
           options={TABS}
-          onChange={(next) => navigate(next === 'all' ? '/todos' : `/todos/${next}`)}
+          onChange={(next) => navigate(`/todos/${next}`)}
         />
-        <button type="button" className="btn primary" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={18} /> {religious ? 'Add habit' : 'Add task'}
-        </button>
+        {tab !== 'work' && (
+          <button type="button" className="btn primary" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={18} /> {tab === 'religious' ? 'Add habit' : 'Add task'}
+          </button>
+        )}
       </header>
-      {religious ? <ReligiousView /> : <TaskView area={area} />}
+      {tab === 'work' && <Empty>Boards come next.</Empty>}
+      {tab === 'personal' && <PersonalView />}
+      {tab === 'religious' && <ReligiousView />}
       {adding &&
-        (religious ? (
-          <HabitDialog onClose={close} />
-        ) : (
-          <TaskDialog area={area ?? undefined} onClose={close} />
-        ))}
+        (tab === 'religious' ? <HabitDialog onClose={close} /> : <TaskDialog onClose={close} />)}
     </>
   )
 }
