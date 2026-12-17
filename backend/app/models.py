@@ -40,11 +40,6 @@ class MoneyArea(StrEnum):
     business = "business"
 
 
-class TaskArea(StrEnum):
-    work = "work"
-    personal = "personal"
-
-
 class AccountType(StrEnum):
     cash = "cash"
     bank = "bank"
@@ -410,6 +405,8 @@ class Transaction(Base):
 
 
 class Task(Base):
+    """Something to do in personal life. Work is cards, religious is habits."""
+
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint(
@@ -419,7 +416,6 @@ class Task(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    area: Mapped[TaskArea] = mapped_column(_choice(TaskArea, "area"))
     title: Mapped[str] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)
     important: Mapped[bool] = mapped_column(server_default=text("false"), default=False)

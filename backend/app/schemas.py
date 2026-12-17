@@ -22,7 +22,6 @@ from app.models import (
     MoveKind,
     Repeat,
     Stage,
-    TaskArea,
     TransactionKind,
 )
 from app.security.passwords import MIN_PASSWORD_LENGTH
@@ -430,7 +429,6 @@ class ProjectOut(Out):
 
 
 class TaskIn(BaseModel):
-    area: TaskArea
     title: Title
     notes: Note | None = None
     important: bool = False
@@ -447,7 +445,6 @@ class TaskIn(BaseModel):
 class TaskPatch(Patch):
     nullable = frozenset({"notes", "due_on"})
 
-    area: TaskArea | None = None
     title: Title | None = None
     notes: Note | None = None
     important: bool | None = None
@@ -457,7 +454,6 @@ class TaskPatch(Patch):
 
 class TaskOut(Out):
     id: int
-    area: TaskArea
     title: str
     notes: str | None
     important: bool
@@ -473,7 +469,6 @@ class CompleteIn(BaseModel):
 class DoneOut(Out):
     id: int
     task_id: int
-    area: TaskArea
     title: str
     repeat: Repeat
     due_on: date | None
@@ -611,3 +606,5 @@ class TodayOut(Out):
     freelance_pending: int
     tasks: list[TaskOut]
     done_today: list[DoneOut]
+    cards: list[CardOut]
+    cards_done: list[CardOut]

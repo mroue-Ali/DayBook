@@ -4,23 +4,15 @@ from .conftest import TODAY, Api, FakeClock
 
 
 def task(api: Api, title: str = "Call the bank", status: int = 201, **extra: Any) -> Any:
-    return api.post("/tasks", {"area": "personal", "title": title, **extra}, status=status)
+    return api.post("/tasks", {"title": title, **extra}, status=status)
 
 
 def complete(api: Api, row: Any, status: int = 200) -> Any:
     return api.call("POST", f"/tasks/{row['id']}/complete", {"due_on": row["due_on"]}, status)
 
 
-def open_titles(api: Api, query: str = "") -> list[str]:
-    return [t["title"] for t in api.get(f"/tasks{query}")]
-
-
-def test_areas_are_separate_lists(api: Api) -> None:
-    task(api, "Invoice Rana", area="work")
-    task(api, "Buy milk", area="personal")
-    assert open_titles(api, "?area=work") == ["Invoice Rana"]
-    assert len(open_titles(api)) == 2
-    task(api, area="religious", status=422)  # those are habits
+def open_titles(api: Api) -> list[str]:
+    return [t["title"] for t in api.get("/tasks")]
 
 
 def test_soonest_first_then_important_then_undated(api: Api) -> None:

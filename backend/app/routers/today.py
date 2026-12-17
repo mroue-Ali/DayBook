@@ -12,6 +12,7 @@ from app.routers.loans import all_loans
 from app.routers.projects import all_projects
 from app.routers.savings import all_savings
 from app.routers.tasks import completions, open_tasks
+from app.routers.work import cards_done, due_cards
 from app.schemas import TodayOut
 from app.security.auth import require_user
 
@@ -40,4 +41,6 @@ def today(ctx: AppContext = Depends(get_context), db: Session = Depends(get_db))
         freelance_pending=sum(x.pending for x in projects if not x.archived),
         tasks=open_tasks(db, due_by=day),
         done_today=completions(db, on=day),
+        cards=due_cards(db, day),
+        cards_done=cards_done(db, day),
     )

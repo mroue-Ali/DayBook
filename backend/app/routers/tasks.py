@@ -7,28 +7,22 @@ from sqlalchemy.orm import Session, joinedload
 from app.dates import next_occurrence
 from app.db import AppContext, get_context, get_db
 from app.ledger import bad_request, conflict, not_found
-from app.models import Repeat, Task, TaskArea, TaskCompletion
+from app.models import Repeat, Task, TaskCompletion
 from app.schemas import CompleteIn, DoneOut, TaskIn, TaskOut, TaskPatch
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"], dependencies=[Depends(require_user)])
 
 
-def open_tasks(
-    db: Session, *, area: TaskArea | None = None, due_by: date | None = None
-) -> list[TaskOut]:
+def open_tasks(db: Session, *, due_by: date | None = None) -> list[TaskOut]:
     query = select(Task).where(Task.completed_at.is_(None))
-    if area is not None:
-        query = query.where(Task.area == area)
     if due_by is not None:
         query = query.where(Task.due_on <= due_by)
     order = (Task.due_on.asc().nulls_last(), Task.important.desc(), Task.id)
     return [TaskOut.model_validate(t) for t in db.scalars(query.order_by(*order))]
 
 
-def completions(
-    db: Session, *, area: TaskArea | None = None, on: date | None = None, limit: int = 50
-) -> list[DoneOut]:
+def completions(db: Session, *, on: date | None = None, limit: int = 50) -> list[DoneOut]:
     latest = select(func.max(TaskCompletion.id)).group_by(TaskCompletion.task_id)
     query = (
         select(TaskCompletion, TaskCompletion.id.in_(latest))
@@ -37,15 +31,12 @@ def completions(
         .order_by(TaskCompletion.id.desc())
         .limit(limit)
     )
-    if area is not None:
-        query = query.where(Task.area == area)
     if on is not None:
         query = query.where(TaskCompletion.completed_on == on)
     return [
         DoneOut(
             id=row.id,
             task_id=row.task_id,
-            area=row.task.area,
             title=row.task.title,
             repeat=row.task.repeat,
             due_on=row.due_on,
@@ -69,17 +60,16 @@ def _saved(db: Session, task: Task) -> TaskOut:
 
 
 @router.get("")
-def list_open(area: TaskArea | None = None, db: Session = Depends(get_db)) -> list[TaskOut]:
-    return open_tasks(db, area=area)
+def list_open(db: Session = Depends(get_db)) -> list[TaskOut]:
+    return open_tasks(db)
 
 
 @router.get("/done")
 def list_done(
-    area: TaskArea | None = None,
     limit: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
 ) -> list[DoneOut]:
-    return completions(db, area=area, limit=limit)
+    return completions(db, limit=limit)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

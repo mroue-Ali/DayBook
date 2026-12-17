@@ -5,7 +5,7 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import ColumnElement, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
 from app.db import AppContext, get_context, get_db
 from app.ledger import conflict, not_found
@@ -99,6 +99,30 @@ def _card(db: Session, card_id: int) -> tuple[Card, Owner]:
 def _top(db: Session, owner: Owner, stage: Stage) -> int:
     first = db.scalar(select(func.min(Card.position)).where(_on(owner), Card.stage == stage))
     return 0 if first is None else first - 1
+
+
+def _shown(db: Session, *where: ColumnElement[bool]) -> list[Card]:
+    """Cards on boards that aren't archived."""
+    return list(
+        db.scalars(
+            select(Card)
+            .outerjoin(Card.project)
+            .outerjoin(Card.work_list)
+            .where(func.coalesce(Project.archived, WorkList.archived).is_(False), *where)
+            .options(contains_eager(Card.project), contains_eager(Card.work_list))
+            .order_by(Card.due_on, Card.important.desc(), Card.id)
+        )
+    )
+
+
+def due_cards(db: Session, day: date) -> list[CardOut]:
+    """What is due by a day and not done."""
+    rows = _shown(db, Card.stage != Stage.done, Card.due_on <= day)
+    return [_out(card, _board_of(card)) for card in rows]
+
+
+def cards_done(db: Session, day: date) -> list[CardOut]:
+    return [_out(card, _board_of(card)) for card in _shown(db, Card.done_on == day)]
 
 
 @router.get("")
