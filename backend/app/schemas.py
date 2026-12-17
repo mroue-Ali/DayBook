@@ -558,6 +558,11 @@ class CardPatch(Patch):
     due_on: Day | None = None
 
 
+class MoveIn(BoardRef):
+    stage: Stage
+    before_id: int | None = None  # the card it goes above; None is the end
+
+
 class CardOut(Out):
     id: int
     project_id: int | None

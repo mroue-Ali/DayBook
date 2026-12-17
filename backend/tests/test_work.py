@@ -131,3 +131,74 @@ def test_deleting_a_board_deletes_its_cards(api: Api) -> None:
 
 def test_signed_out(anon: TestClient) -> None:
     assert anon.get("/api/work").status_code == 401
+
+
+def move(
+    api: Api, row: Any, ref: dict[str, int], stage: str, before: Any = None, status: int = 200
+) -> Any:
+    body = {**ref, "stage": stage, "before_id": before and before["id"]}
+    return api.post(f"/work/cards/{row['id']}/move", body, status=status)
+
+
+def test_reordering_a_column(api: Api) -> None:
+    ref = work_list(api)
+    a, _, c = (card(api, ref, title) for title in "ABC")
+    move(api, a, ref, "todo", before=c)
+    assert titles(api) == ["A", "C", "B"]
+    move(api, a, ref, "todo")
+    assert titles(api) == ["C", "B", "A"]
+
+
+def test_moving_to_another_column(api: Api) -> None:
+    ref = work_list(api)
+    _, b, _ = (card(api, ref, title) for title in "ABC")
+    d, _ = (card(api, ref, title, stage="doing") for title in "DE")
+    move(api, b, ref, "doing", before=d)
+    assert titles(api) == ["C", "A"]
+    assert titles(api, "doing") == ["E", "B", "D"]
+
+
+def test_moving_to_another_board(api: Api) -> None:
+    own, ref = project(api), work_list(api)
+    row = move(api, card(api, own, "A"), ref, "todo")
+    assert (row["board"], row["project_id"], row["list_id"]) == ("General", None, ref["list_id"])
+    assert titles(api) == ["A"]
+    assert titles(api, name="Client site") == []
+
+
+def test_done_day_follows_the_card(api: Api, clock: FakeClock) -> None:
+    ref, own = work_list(api), project(api)
+    row = card(api, ref, "A")
+    assert move(api, row, ref, "done")["done_on"] == TODAY
+    clock.advance(days=1)
+    assert move(api, row, own, "done")["done_on"] == TODAY
+    assert move(api, row, own, "doing")["done_on"] is None
+    assert move(api, row, own, "done")["done_on"] == "2026-12-04"
+
+
+def test_the_last_finished_card_is_on_top(api: Api) -> None:
+    ref = work_list(api)
+    a, b = card(api, ref, "A"), card(api, ref, "B")
+    move(api, a, ref, "done")
+    move(api, b, ref, "done")
+    assert titles(api, "done") == ["B", "A"]
+
+
+def test_a_stale_drop_is_refused(api: Api) -> None:
+    ref = work_list(api)
+    a, b = card(api, ref, "A"), card(api, ref, "B")
+    elsewhere = card(api, ref, "C", stage="doing")
+    move(api, a, ref, "todo", before=elsewhere, status=409)
+    move(api, a, ref, "todo", before={"id": 999}, status=409)
+    move(api, a, ref, "todo", before=a, status=409)
+    assert titles(api) == ["B", "A"]
+    api.delete(f"/work/cards/{b['id']}")
+    move(api, b, ref, "done", status=404)
+
+
+def test_cant_move_to_or_from_an_archived_board(api: Api) -> None:
+    ref, other = work_list(api), work_list(api, "Old")
+    inside, outside = card(api, other, "A"), card(api, ref, "B")
+    api.patch(f"/work/lists/{other['list_id']}", {"archived": True})
+    move(api, inside, ref, "todo", status=409)
+    move(api, outside, other, "todo", status=409)

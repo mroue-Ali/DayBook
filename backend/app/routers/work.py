@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import AppContext, get_context, get_db
 from app.ledger import conflict, not_found
 from app.models import Card, Project, Stage, WorkList
-from app.schemas import BoardOut, BoardRef, CardIn, CardOut, CardPatch, ListIn, ListPatch
+from app.schemas import BoardOut, BoardRef, CardIn, CardOut, CardPatch, ListIn, ListPatch, MoveIn
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/work", tags=["work"], dependencies=[Depends(require_user)])
@@ -156,6 +156,45 @@ def delete_card(card_id: int, db: Session = Depends(get_db)) -> None:
     card, _ = _card(db, card_id)
     db.delete(card)
     db.commit()
+
+
+@router.post("/cards/{card_id}/move")
+def move_card(
+    card_id: int,
+    body: MoveIn,
+    ctx: AppContext = Depends(get_context),
+    db: Session = Depends(get_db),
+) -> CardOut:
+    """To a place in a column of any board. Finished cards are ordered by day, so a card
+    moved to Done goes on top."""
+    owner = _open(_owner(db, body))
+    card, _ = _card(db, card_id)
+    if body.stage is Stage.done:
+        card.position = _top(db, owner, Stage.done)
+        card.done_on = card.done_on or ctx.today()
+    else:
+        column = list(
+            db.scalars(
+                select(Card)
+                .where(_on(owner), Card.stage == body.stage, Card.id != card.id)
+                .order_by(Card.position, Card.id)
+                .with_for_update()
+            )
+        )
+        place = len(column)
+        if body.before_id is not None:
+            ids = [other.id for other in column]
+            if body.before_id not in ids:
+                raise conflict("That column has changed")
+            place = ids.index(body.before_id)
+        column.insert(place, card)
+        for position, row in enumerate(column):
+            row.position = position
+        card.done_on = None
+    card.stage = body.stage
+    card.project_id, card.list_id = body.project_id, body.list_id
+    db.commit()
+    return _out(card, owner)
 
 
 # --- lists ---------------------------------------------------------------------------------
