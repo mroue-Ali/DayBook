@@ -4,7 +4,7 @@ Ali's own web app for his money, loans, savings, freelance work, business money 
 One user, USD only, self-hosted on his VPS through webos. Decisions, rules and the order of
 what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-design.md`, then
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
-`2026-12-17-religious-checklist-design.md` (habits).
+`2026-12-17-religious-checklist-design.md` (habits) and `2026-12-17-work-boards-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -36,6 +36,9 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
 - Religious is habits (`routers/habits.py`), not tasks. Only today can be ticked and past days
   never change: changing a habit that has some ends its row and starts a new one. What was
   missed is computed, and is never called late.
+- Work is cards on boards (`routers/work.py`), not tasks. A card belongs to exactly one freelance
+  project or work list, and every project is a board. `done_on` is set exactly while a card is
+  in Done. `Task` is personal only.
 - Days are `YYYY-MM-DD`. "Today" is `ctx.today()` in the backend (the `TIMEZONE` setting) and
   `today()` from `lib/dates.ts` in the frontend, never UTC.
 - Every router except `auth` has `dependencies=[Depends(require_user)]`. New ones must too.

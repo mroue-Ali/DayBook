@@ -40,7 +40,7 @@ export default function App() {
           <Route path="/loans" element={<LoansPage />} />
           <Route path="/freelance" element={<FreelancePage />} />
           <Route path="/todos" element={<TodosPage />} />
-          <Route path="/todos/:area" element={<TodosPage />} />
+          <Route path="/todos/:area/:board?" element={<TodosPage />} />
           <Route path="/settings" element={<SettingsPage username={me.data.username} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

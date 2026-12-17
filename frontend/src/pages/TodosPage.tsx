@@ -6,6 +6,7 @@ import { HabitCalendar } from '../components/HabitCalendar'
 import { HabitChecklist, HabitDialog, HabitList } from '../components/Habits'
 import { Icon } from '../components/Icon'
 import { DoneList, QuickAdd, TaskDialog, TaskList } from '../components/Tasks'
+import { WorkView } from '../components/WorkView'
 import { Empty, QueryState, Segmented } from '../components/ui'
 import { today } from '../lib/dates'
 
@@ -100,7 +101,7 @@ export function TodosPage() {
           </button>
         )}
       </header>
-      {tab === 'work' && <Empty>Boards come next.</Empty>}
+      {tab === 'work' && <WorkView board={params.board} />}
       {tab === 'personal' && <PersonalView />}
       {tab === 'religious' && <ReligiousView />}
       {adding &&

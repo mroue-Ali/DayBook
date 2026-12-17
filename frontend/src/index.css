@@ -384,8 +384,13 @@ button:disabled {
   text-align: start;
 }
 
+a.task-body {
+  color: inherit;
+  text-decoration: none;
+}
+
 button.entry:hover,
-.task-body:is(button):hover {
+.task-body:is(button, a):hover {
   background: var(--hover);
 }
 
@@ -729,6 +734,156 @@ input.amount {
 
 .columns.habits {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.26fr);
+}
+
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.boards a {
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.boards a:hover {
+  background: var(--hover);
+}
+
+.boards a[aria-current='page'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.boards .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.board-name {
+  margin-bottom: 12px;
+}
+
+.board-name a {
+  text-decoration: none;
+}
+
+.board-name a:hover {
+  color: var(--accent);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.board.open-only {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.board-column {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--radius-small);
+  background: var(--well);
+}
+
+.board-column.drop {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.board-column h3 {
+  margin: 0;
+}
+
+.add-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.add-card input {
+  flex: 1;
+  min-width: 0;
+}
+
+.work-cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-cards li {
+  min-width: 0;
+}
+
+.work-cards li.dragging {
+  opacity: 0.45;
+}
+
+.work-cards li.drop {
+  box-shadow: 0 -3px 0 var(--accent);
+}
+
+.work-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.work-card:hover {
+  border-color: var(--border-strong);
+}
+
+.work-card > * {
+  justify-self: start;
+  min-width: 0;
+}
+
+.stage-switch {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .stage-switch {
+    display: grid;
+    margin-bottom: 12px;
+  }
+
+  .board,
+  .board.open-only {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board:not(.open-only) .board-column:not(.visible),
+  .open-only .board-column.empty {
+    display: none;
+  }
 }
 
 .calendar {
