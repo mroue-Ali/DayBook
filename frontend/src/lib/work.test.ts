@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Card } from '../api/types'
-import { beforeId, boardKey, boardRef } from './work'
+import { beforeId, boardKey, boardRef, cardsLost } from './work'
 
 test('a board has a key for its address', () => {
   expect(boardKey({ project_id: 3, list_id: null })).toBe('p3')
@@ -25,4 +25,11 @@ test('a drop that changes nothing', () => {
   expect(beforeId(column, 1, 2)).toBeUndefined() // already right above it
   expect(beforeId(column, 3, null)).toBeUndefined() // already last
   expect(beforeId(column, 2, 2)).toBeUndefined()
+})
+
+test('deleting a project always says what happens to its cards', () => {
+  expect(cardsLost(3)).toBe('its work cards too (3), ')
+  expect(cardsLost(0)).toBe('')
+  // Not known: the boards are still loading, or could not be loaded.
+  expect(cardsLost(undefined)).toBe('any work cards too, ')
 })

@@ -34,3 +34,9 @@ export function beforeId(
   if (at !== -1 && (column[at + 1]?.id ?? null) === target) return undefined
   return target
 }
+
+/** For the question before a project is deleted. The count is undefined while it isn't known. */
+export function cardsLost(count: number | undefined): string {
+  if (count === undefined) return 'any work cards too, '
+  return count > 0 ? `its work cards too (${count}), ` : ''
+}

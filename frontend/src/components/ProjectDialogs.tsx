@@ -6,11 +6,12 @@ import { today } from '../lib/dates'
 import { idOrNull } from '../lib/ids'
 import { formatMoney, parseMoney, toInput } from '../lib/money'
 import { formatDuration, parseDuration } from '../lib/time'
+import { cardsLost } from '../lib/work'
 import { AmountField, DeleteButton, Dialog, Field, Form, IdOptions } from './ui'
 
 export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
   const boards = useWork()
-  const cards = boards.data?.find((b) => b.project_id === project?.id)?.total ?? 0
+  const cards = boards.data?.find((b) => b.project_id === project?.id)?.total
   const [name, setName] = useState(project?.name ?? '')
   const [rate, setRate] = useState(project ? toInput(project.hourly_rate) : '')
   const [note, setNote] = useState(project?.note ?? '')
@@ -41,7 +42,7 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
               <DeleteButton
                 question={
                   `Delete “${project.name}”? Its time and payments are removed, ` +
-                  (cards > 0 ? `its work cards too (${cards}), ` : '') +
+                  cardsLost(cards) +
                   'and the income they recorded leaves your accounts. To keep them, archive it.'
                 }
                 onConfirm={() => remove.mutate(undefined, { onSuccess: onClose })}
