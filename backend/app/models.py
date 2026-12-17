@@ -85,6 +85,12 @@ class MoveKind(StrEnum):
     withdrawal = "withdrawal"
 
 
+class Stage(StrEnum):
+    todo = "todo"
+    doing = "doing"
+    done = "done"
+
+
 class Repeat(StrEnum):
     none = "none"
     daily = "daily"
@@ -478,3 +484,47 @@ class HabitTick(Base):
         ForeignKey("habits.id", ondelete="CASCADE"), primary_key=True
     )
     day: Mapped[date] = mapped_column(primary_key=True)
+
+
+class WorkList(Base):
+    """A work board that isn't a freelance project: only a name."""
+
+    __tablename__ = "work_lists"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    archived: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        SaDateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Card(Base):
+    """A piece of work on one board: a freelance project or a list, never both."""
+
+    __tablename__ = "cards"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(project_id, list_id) = 1", name="one_board"),
+        CheckConstraint("(stage = 'done') = (done_on IS NOT NULL)", name="done_has_day"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    list_id: Mapped[int | None] = mapped_column(
+        ForeignKey("work_lists.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+    important: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    due_on: Mapped[date | None]
+    stage: Mapped[Stage] = mapped_column(_choice(Stage, "stage"))
+    position: Mapped[int]  # lower is higher up in its column
+    done_on: Mapped[date | None]  # set exactly while it is done
+    created_at: Mapped[datetime] = mapped_column(
+        SaDateTime(timezone=True), server_default=func.now()
+    )
+
+    project: Mapped[Project | None] = relationship()
+    work_list: Mapped[WorkList | None] = relationship()

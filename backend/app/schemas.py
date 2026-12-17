@@ -21,6 +21,7 @@ from app.models import (
     MoneyArea,
     MoveKind,
     Repeat,
+    Stage,
     TaskArea,
     TransactionKind,
 )
@@ -522,6 +523,71 @@ class HabitDayOut(Out):
 class HabitMonthOut(Out):
     today: date
     days: list[HabitDayOut]
+
+
+# --- work ----------------------------------------------------------------------------------
+
+
+class BoardRef(BaseModel):
+    """A board is a freelance project or a work list."""
+
+    project_id: int | None = None
+    list_id: int | None = None
+
+    @model_validator(mode="after")
+    def _one_board(self) -> Self:
+        if (self.project_id is None) == (self.list_id is None):
+            raise ValueError("Choose one board")
+        return self
+
+
+class CardIn(BoardRef):
+    title: Title
+    notes: Note | None = None
+    important: bool = False
+    due_on: Day | None = None
+    stage: Stage = Stage.todo
+
+
+class CardPatch(Patch):
+    nullable = frozenset({"notes", "due_on"})
+
+    title: Title | None = None
+    notes: Note | None = None
+    important: bool | None = None
+    due_on: Day | None = None
+
+
+class CardOut(Out):
+    id: int
+    project_id: int | None
+    list_id: int | None
+    board: str
+    title: str
+    notes: str | None
+    important: bool
+    due_on: date | None
+    stage: Stage
+    done_on: date | None
+
+
+class ListIn(BaseModel):
+    name: Counterparty
+
+
+class ListPatch(Patch):
+    name: Counterparty | None = None
+    archived: bool | None = None
+
+
+class BoardOut(Out):
+    project_id: int | None
+    list_id: int | None
+    name: str
+    archived: bool
+    total: int  # every card, also the ones not sent
+    older_done: int
+    cards: list[CardOut]  # none while archived
 
 
 # --- today ---------------------------------------------------------------------------------

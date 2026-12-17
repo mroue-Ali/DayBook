@@ -16,7 +16,7 @@ from app import migrate
 from app.bootstrap import ensure_user
 from app.config import Settings
 from app.db import AppContext
-from app.routers import auth, bills, habits, loans, money, projects, savings, tasks, today
+from app.routers import auth, bills, habits, loans, money, projects, savings, tasks, today, work
 from app.security.middleware import OriginGuardMiddleware, SecurityHeadersMiddleware
 from app.security.sessions import SessionCodec
 from app.security.throttle import LoginThrottle
@@ -75,7 +75,7 @@ def create_app(
     def healthz() -> dict[str, bool]:
         return {"ok": True}
 
-    for module in (auth, money, bills, savings, projects, loans, tasks, habits, today):
+    for module in (auth, money, bills, savings, projects, loans, tasks, habits, work, today):
         app.include_router(module.router)
 
     if settings.static_dir and Path(settings.static_dir, "index.html").is_file():
