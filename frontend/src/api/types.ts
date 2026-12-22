@@ -214,6 +214,11 @@ export type HabitDay = {
 
 export type HabitMonth = { today: string; days: HabitDay[] }
 
+/** What was written about a day. Version 0: nothing ever was. */
+export type DiaryDay = { day: string; text: string; version: number }
+
+export type DiaryFound = { day: string; snippet: string }
+
 export type Stage = 'todo' | 'doing' | 'done'
 
 /** A work board is a freelance project or a list. Exactly one of them is set. */

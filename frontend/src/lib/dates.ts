@@ -49,6 +49,12 @@ export const shortDay = (iso: string) =>
 export const monthName = (month: string) =>
   format(`${month}-01`, { month: 'long', year: 'numeric' })
 
+export function shiftDay(day: string, by: number): string {
+  const date = toDate(day)
+  date.setDate(date.getDate() + by)
+  return toISO(date)
+}
+
 export function shiftMonth(month: string, by: number): string {
   const [year, m] = month.split('-').map(Number)
   return toISO(new Date(year, m - 1 + by, 1)).slice(0, 7)

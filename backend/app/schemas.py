@@ -561,6 +561,29 @@ class HabitMonthOut(Out):
     days: list[HabitDayOut]
 
 
+# --- diary ---------------------------------------------------------------------------------
+
+
+class DiaryIn(BaseModel):
+    text: Annotated[str, Field(max_length=200_000)]
+    version: Annotated[int, Field(strict=True, ge=0)]  # the one it was written on top of
+
+
+class DiaryOut(Out):
+    day: date
+    text: str
+    version: int  # 0: nothing was ever written
+
+
+class DiarySearchIn(BaseModel):
+    q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class DiaryFoundOut(Out):
+    day: date
+    snippet: str
+
+
 # --- work ----------------------------------------------------------------------------------
 
 

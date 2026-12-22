@@ -796,6 +796,61 @@ input.amount {
   text-decoration: none;
 }
 
+.diary-head {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.diary-head input {
+  width: auto;
+}
+
+.diary-text {
+  field-sizing: content;
+  min-height: 46vh;
+  padding: 14px 16px;
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+.diary-conflict {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.diary-conflict blockquote {
+  max-height: 40vh;
+  margin: 0;
+  padding: 10px 14px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--well);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diary-day {
+  overflow-wrap: anywhere;
+}
+
+.diary-day[aria-current] {
+  background: var(--accent-soft);
+}
+
+.diary-day .meta {
+  justify-self: stretch;
+  display: block;
+}
+
+.diary-side .search {
+  display: block;
+}
+
+.diary-side .search + * {
+  margin-top: 14px;
+}
+
 .calendar-day.known strong {
   color: var(--accent);
   text-decoration: underline;

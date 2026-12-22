@@ -518,6 +518,16 @@ class HijriShift(Base):
     shift: Mapped[int] = mapped_column(SmallInteger)
 
 
+class DiaryPage(Base):
+    """What was written about a day. An emptied one stays, so its version only goes up."""
+
+    __tablename__ = "diary_pages"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    version: Mapped[int]
+
+
 class WorkList(Base):
     """A work board that isn't a freelance project: only a name."""
 

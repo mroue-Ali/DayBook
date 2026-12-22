@@ -8,6 +8,8 @@ import type {
   BoardRef,
   Card,
   Category,
+  DiaryDay,
+  DiaryFound,
   Done,
   Habit,
   HabitDay,
@@ -78,6 +80,16 @@ export const useHabits = () => useGet<Habit[]>('/habits')
 export const useHabitDays = () => useGet<HabitDay[]>('/habits/today')
 export const useHabitMonth = (month: string) =>
   useGet<HabitMonth>(`/habits/days?month=${month}`)
+
+export const useDiaryDay = (day: string) => useGet<DiaryDay>(`/diary/${day}`)
+export const useDiaryMonth = (month: string) => useGet<DiaryFound[]>(`/diary?month=${month}`)
+/** A POST, so what is searched for stays out of the access logs. */
+export const useDiarySearch = (q: string) =>
+  useQuery({
+    queryKey: ['/diary?search', q],
+    queryFn: () => api<DiaryFound[]>('/diary/search', 'POST', { q }),
+    placeholderData: (previous) => previous,
+  })
 
 /**
  * A change on the server. Everything on screen is loaded again afterwards: one entry moves

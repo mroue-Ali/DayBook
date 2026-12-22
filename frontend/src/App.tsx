@@ -5,6 +5,7 @@ import { useMe } from './api/queries'
 import { Navigation } from './components/Navigation'
 import { QueryState } from './components/ui'
 import { useNewDay } from './lib/useNewDay'
+import { DiaryPage } from './pages/DiaryPage'
 import { FreelancePage } from './pages/FreelancePage'
 import { LoansPage } from './pages/LoansPage'
 import { LoginPage } from './pages/LoginPage'
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/freelance" element={<FreelancePage />} />
           <Route path="/todos" element={<TodosPage />} />
           <Route path="/todos/:area/:board?" element={<TodosPage />} />
+          <Route path="/diary/:day?" element={<DiaryPage />} />
           <Route path="/settings" element={<SettingsPage username={me.data.username} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

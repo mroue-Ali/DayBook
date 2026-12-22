@@ -5,7 +5,8 @@ One user, USD only, self-hosted on his VPS through webos. Decisions, rules and t
 what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-design.md`, then
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
 `2026-12-17-religious-checklist-design.md` (habits), `2026-12-17-work-boards-design.md`,
-`2026-12-22-left-to-spend-design.md` and `2026-12-22-religious-day-design.md`.
+`2026-12-22-left-to-spend-design.md`, `2026-12-22-religious-day-design.md` and
+`2026-12-22-diary-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -44,6 +45,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
 - Work is cards on boards (`routers/work.py`), not tasks. A card belongs to exactly one freelance
   project or work list, and every project is a board. `done_on` is set exactly while a card is
   in Done. `Task` is personal only.
+- The diary (`routers/diary.py`) is one text per day, saved while writing (`lib/autosave.ts`). A
+  save names the version it started from, so an older copy never overwrites a newer one.
 - Days are `YYYY-MM-DD`. "Today" is `ctx.today()` in the backend (the `TIMEZONE` setting) and
   `today()` from `lib/dates.ts` in the frontend, never UTC.
 - Every router except `auth` has `dependencies=[Depends(require_user)]`. New ones must too.
