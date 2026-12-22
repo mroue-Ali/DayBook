@@ -187,11 +187,14 @@ export function PaymentDialog({
   loan,
   accounts,
   categories,
+  amount: suggested,
   onClose,
 }: {
   loan: Loan
   accounts: Account[]
   categories: Category[]
+  /** What to fill in; what is left of the loan when not given. */
+  amount?: number
   onClose: () => void
 }) {
   const choices = accounts.filter((a) => a.area === loan.area && !a.archived)
@@ -200,7 +203,7 @@ export function PaymentDialog({
     (c) => c.area === loan.area && c.kind === categoryKind && !c.archived,
   )
 
-  const [amount, setAmount] = useState(toInput(loan.remaining))
+  const [amount, setAmount] = useState(toInput(suggested ?? loan.remaining))
   const [paidOn, setPaidOn] = useState(today())
   const [accountId, setAccountId] = useState<number | null>(choices[0]?.id ?? null)
   const [categoryId, setCategoryId] = useState<number | null>(null)
