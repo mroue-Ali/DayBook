@@ -4,7 +4,8 @@ Ali's own web app for his money, loans, savings, freelance work, business money 
 One user, USD only, self-hosted on his VPS through webos. Decisions, rules and the order of
 what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-design.md`, then
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
-`2026-12-17-religious-checklist-design.md` (habits) and `2026-12-17-work-boards-design.md`.
+`2026-12-17-religious-checklist-design.md` (habits), `2026-12-17-work-boards-design.md`,
+`2026-12-22-left-to-spend-design.md` and `2026-12-22-religious-day-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -35,6 +36,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
   `planItems` in `frontend/src/lib/plan.ts`; never sum the plan anywhere else.
 - Freelance time is whole seconds. A session keeps the price it was worked at, and cents are
   rounded once per project (`earned` in `routers/projects.py`). Pending is computed.
+- Hijri dates come from `app/hijri.py` only; the frontend shows what the API sends. A moved date
+  applies from its day on. A repeating fast never shows on the Eids or Ashura (`_can_fast`).
 - Religious is habits (`routers/habits.py`), not tasks. Only today can be ticked and past days
   never change: changing a habit that has some ends its row and starts a new one. What was
   missed is computed, and is never called late.

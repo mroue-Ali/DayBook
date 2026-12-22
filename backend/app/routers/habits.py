@@ -7,9 +7,19 @@ from sqlalchemy.orm import Session
 
 from app.dates import month_bounds
 from app.db import AppContext, get_context, get_db
+from app.hijri import HijriCalendar, events
 from app.ledger import bad_request, conflict, not_found
-from app.models import Habit, HabitTick
-from app.schemas import DayHabitOut, HabitDayOut, HabitIn, HabitMonthOut, HabitOut, Month
+from app.models import Habit, HabitTick, HijriShift
+from app.schemas import (
+    DayHabitOut,
+    HabitDayOut,
+    HabitIn,
+    HabitMonthOut,
+    HabitOut,
+    HijriMoveIn,
+    HijriOut,
+    Month,
+)
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/habits", tags=["habits"], dependencies=[Depends(require_user)])
@@ -17,14 +27,65 @@ router = APIRouter(prefix="/api/habits", tags=["habits"], dependencies=[Depends(
 DAY = timedelta(days=1)
 
 
-def happens_on(habit: Habit, day: date) -> bool:
-    if habit.weekdays is None:
+RAMADAN = 9
+ASHURA = (1, 10)
+EIDS = ((10, 1), (12, 10))
+MOST_MOVED = 2  # days
+
+
+def _once(habit: Habit) -> bool:
+    return habit.weekdays is None and habit.hijri_days is None
+
+
+def _can_fast(habit: Habit, day: date, calendar: HijriCalendar) -> bool:
+    """Fasting is forbidden on the Eids and disliked on Ashura; Ramadan has its own fast."""
+    hijri = calendar.on(day)
+    if hijri is None:
+        return True
+    if (hijri.month, hijri.day) in EIDS:
+        return False
+    if (hijri.month, hijri.day) == ASHURA or hijri.month == RAMADAN:
+        return habit.hijri_month == hijri.month
+    return True
+
+
+def happens_on(habit: Habit, day: date, calendar: HijriCalendar) -> bool:
+    if _once(habit):
         return day == habit.starts_on
-    return (
-        habit.starts_on <= day
-        and (habit.ends_on is None or day <= habit.ends_on)
-        and day.weekday() in habit.weekdays
-    )
+    if day < habit.starts_on or (habit.ends_on is not None and day > habit.ends_on):
+        return False
+    if habit.weekdays is not None and day.weekday() not in habit.weekdays:
+        return False
+    if habit.hijri_days is not None:
+        hijri = calendar.on(day, eve=habit.hijri_eve)
+        if hijri is None or not hijri.is_one_of(habit.hijri_days):
+            return False
+        if habit.hijri_month not in (None, hijri.month):
+            return False
+    return not habit.fast or _can_fast(habit, day, calendar)
+
+
+def _daily(habit: Habit) -> bool:
+    return habit.hijri_days is None and habit.weekdays is not None and len(habit.weekdays) == 7
+
+
+def _one_fast(habits: list[Habit], ticked: set[int]) -> list[Habit]:
+    """A day has one fast: the ticked one, or else the one most specific to it."""
+
+    def rank(habit: Habit) -> tuple[bool, bool, bool, bool, bool]:
+        return (
+            habit.id in ticked,
+            _once(habit),
+            habit.hijri_month is not None,
+            habit.hijri_days is not None,
+            not _daily(habit),
+        )
+
+    fasts = [h for h in habits if h.fast]
+    if len(fasts) < 2:
+        return habits
+    kept = max(fasts, key=rank)
+    return [h for h in habits if not h.fast or h is kept or h.id in ticked]
 
 
 def habit_days(db: Session, first: date, until: date) -> list[HabitDayOut]:
@@ -35,18 +96,33 @@ def habit_days(db: Session, first: date, until: date) -> list[HabitDayOut]:
         .order_by(Habit.created_at, Habit.id)
     ).all()
     ticks = db.scalars(select(HabitTick).where(HabitTick.day >= first, HabitTick.day < until))
-    done = {(tick.habit_id, tick.day) for tick in ticks}
-    return [
-        HabitDayOut(
-            day=day,
-            habits=[
-                DayHabitOut(id=h.id, title=h.title, notes=h.notes, done=(h.id, day) in done)
-                for h in habits
-                if happens_on(h, day)
-            ],
+    done: dict[date, set[int]] = {}
+    for tick in ticks:
+        done.setdefault(tick.day, set()).add(tick.habit_id)
+    calendar = HijriCalendar.load(db)
+    result = []
+    for day in (first + DAY * n for n in range((until - first).days)):
+        ticked = done.get(day, set())
+        hijri = calendar.on(day)
+        result.append(
+            HabitDayOut(
+                day=day,
+                hijri=hijri and HijriOut.model_validate(hijri),
+                events=events(hijri),
+                habits=[
+                    DayHabitOut(
+                        id=h.id,
+                        title=h.title,
+                        notes=h.notes,
+                        done=h.id in ticked,
+                        part=h.part,
+                        daily=_daily(h),
+                    )
+                    for h in _one_fast([h for h in habits if happens_on(h, day, calendar)], ticked)
+                ],
+            )
         )
-        for day in (first + DAY * n for n in range((until - first).days))
-    ]
+    return result
 
 
 def _kept(db: Session, habit: Habit, today: date) -> date:
@@ -65,6 +141,11 @@ def _out(db: Session, habit: Habit, today: date) -> HabitOut:
         notes=habit.notes,
         weekdays=habit.weekdays,
         starts_on=habit.starts_on,
+        part=habit.part,
+        fast=habit.fast,
+        hijri_days=habit.hijri_days,
+        hijri_month=habit.hijri_month,
+        hijri_eve=habit.hijri_eve,
         earliest_start=_earliest(habit, today),
         has_past=habit.starts_on <= _kept(db, habit, today),
     )
@@ -78,7 +159,14 @@ def list_habits(
     today = ctx.today()
     rows = db.scalars(
         select(Habit)
-        .where(Habit.ends_on.is_(None), or_(Habit.weekdays.is_not(None), Habit.starts_on >= today))
+        .where(
+            Habit.ends_on.is_(None),
+            or_(
+                Habit.weekdays.is_not(None),
+                Habit.hijri_days.is_not(None),
+                Habit.starts_on >= today,
+            ),
+        )
         .order_by(Habit.created_at, Habit.id)
     )
     return [_out(db, habit, today) for habit in rows.all()]
@@ -97,6 +185,19 @@ def days(
     month: Month, ctx: AppContext = Depends(get_context), db: Session = Depends(get_db)
 ) -> HabitMonthOut:
     return HabitMonthOut(today=ctx.today(), days=habit_days(db, *month_bounds(month)))
+
+
+@router.post("/hijri", status_code=status.HTTP_204_NO_CONTENT)
+def move_hijri_date(
+    body: HijriMoveIn, ctx: AppContext = Depends(get_context), db: Session = Depends(get_db)
+) -> None:
+    """Make the Hijri date a day earlier or later, from today on."""
+    today = ctx.today()
+    shift = HijriCalendar.load(db).shift(today) + body.by
+    if abs(shift) > MOST_MOVED:
+        raise conflict(f"It can't be more than {MOST_MOVED} days off the calculated date")
+    db.merge(HijriShift(from_day=today, shift=shift))
+    db.commit()
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -124,9 +225,9 @@ def _changeable(db: Session, habit_id: int, today: date) -> tuple[Habit, date]:
     """A habit that can still be changed or stopped, and its last day that can't change."""
     habit = _locked(db, habit_id)
     kept = _kept(db, habit, today)
-    if habit.ends_on is not None or (habit.weekdays is None and habit.starts_on < today):
+    if habit.ends_on is not None or (_once(habit) and habit.starts_on < today):
         raise conflict("That habit has ended")
-    if habit.weekdays is None and habit.starts_on <= kept:
+    if _once(habit) and habit.starts_on <= kept:
         raise conflict("Untick it first")
     return habit, kept
 
@@ -141,20 +242,19 @@ def change_habit(
     """Past days keep what they had: a habit that has some ends, and a new one takes over."""
     today = ctx.today()
     habit, kept = _changeable(db, habit_id, today)
-    new = (body.title, body.notes or None, body.weekdays)
+    new = {**body.model_dump(exclude={"starts_on"}), "notes": body.notes or None}
     if habit.starts_on > kept:
         if body.starts_on < (earliest := _earliest(habit, today)):
             raise bad_request(f"It can't start before {earliest:%d %b}")
-        habit.title, habit.notes, habit.weekdays = new
+        for name, value in new.items():
+            setattr(habit, name, value)
         habit.starts_on = body.starts_on
-    elif new != (habit.title, habit.notes, habit.weekdays):
-        if body.weekdays is None and body.starts_on <= kept:
+    elif any(getattr(habit, name) != value for name, value in new.items()):
+        if body.once and body.starts_on <= kept:
             raise bad_request(f"Choose a date after {kept:%d %b}")
         habit.ends_on = kept
         habit = Habit(
-            title=body.title,
-            notes=body.notes or None,
-            weekdays=body.weekdays,
+            **new,
             starts_on=max(body.starts_on, kept + DAY),
             not_before=kept + DAY,
             created_at=habit.created_at,
@@ -181,7 +281,7 @@ def _tickable(db: Session, habit_id: int, day: date, today: date) -> None:
     habit = _locked(db, habit_id)
     if day != today:
         raise conflict("Only today can be changed")
-    if not happens_on(habit, day):
+    if not happens_on(habit, day, HijriCalendar.load(db)):
         raise conflict("That habit isn't on this day")
 
 

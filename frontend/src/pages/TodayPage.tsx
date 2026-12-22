@@ -14,7 +14,7 @@ import {
 import type { MoneyArea, Summary, Today, Transaction } from '../api/types'
 import { Activity } from '../components/Activity'
 import { EntryDialog } from '../components/EntryDialog'
-import { HabitChecklist } from '../components/Habits'
+import { SpecialToday } from '../components/Habits'
 import { Icon, type IconName } from '../components/Icon'
 import { DueCards, DoneCards } from '../components/DueCards'
 import { LeftToSpend } from '../components/LeftToSpend'
@@ -233,10 +233,10 @@ function Overview({ data }: { data: Today }) {
               <div className="side-head">
                 <h2>Religious</h2>
                 <Link className="text-link" to="/todos/religious">
-                  Calendar <Icon name="arrow" size={16} />
+                  Checklist <Icon name="arrow" size={16} />
                 </Link>
               </div>
-              <HabitChecklist />
+              <SpecialToday />
             </section>
             <section className="card daily">
               <div className="side-head">

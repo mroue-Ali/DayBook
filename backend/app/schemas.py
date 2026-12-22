@@ -16,6 +16,7 @@ from pydantic import (
 from app.models import (
     AccountType,
     CategoryKind,
+    DayPart,
     LoanDirection,
     LoanKind,
     MoneyArea,
@@ -481,18 +482,41 @@ class DoneOut(Out):
 # --- habits --------------------------------------------------------------------------------
 
 Weekday = Annotated[int, Field(strict=True, ge=0, le=6)]  # Monday is 0
+# Negative ones count from the end of the month.
+HijriDay = Annotated[int, Field(strict=True, ge=-30, le=30)]
 
 
 class HabitIn(BaseModel):
     title: Title
     notes: Note | None = None
-    weekdays: Annotated[list[Weekday], Field(min_length=1)] | None  # None: once, on starts_on
+    weekdays: Annotated[list[Weekday], Field(min_length=1)] | None
     starts_on: Day
+    part: DayPart | None = None
+    fast: bool = False
+    hijri_days: Annotated[list[HijriDay], Field(min_length=1)] | None = None
+    hijri_month: Annotated[int, Field(strict=True, ge=1, le=12)] | None = None
+    hijri_eve: bool = False
 
-    @field_validator("weekdays")
+    @field_validator("weekdays", "hijri_days")
     @classmethod
     def _in_order(cls, value: list[int] | None) -> list[int] | None:
         return None if value is None else sorted(set(value))
+
+    @model_validator(mode="after")
+    def _hijri_is_whole(self) -> Self:
+        if self.hijri_days is None:
+            self.hijri_month, self.hijri_eve = None, False
+        elif 0 in self.hijri_days:
+            raise ValueError("A month has no day 0")
+        return self
+
+    @property
+    def once(self) -> bool:
+        return self.weekdays is None and self.hijri_days is None
+
+
+class HijriMoveIn(BaseModel):
+    by: Literal[-1, 1]
 
 
 class HabitOut(Out):
@@ -501,6 +525,11 @@ class HabitOut(Out):
     notes: str | None
     weekdays: list[int] | None
     starts_on: date
+    part: DayPart | None
+    fast: bool
+    hijri_days: list[int] | None
+    hijri_month: int | None
+    hijri_eve: bool
     earliest_start: date
     has_past: bool  # a change makes a new version, and it can only be stopped
 
@@ -510,10 +539,20 @@ class DayHabitOut(Out):
     title: str
     notes: str | None
     done: bool
+    part: DayPart | None
+    daily: bool  # it comes every day, so it isn't special to this one
+
+
+class HijriOut(Out):
+    year: int
+    month: int
+    day: int
 
 
 class HabitDayOut(Out):
     day: date
+    hijri: HijriOut | None
+    events: list[str]
     habits: list[DayHabitOut]
 
 

@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.14",
     "argon2-cffi>=23.1",
     "fastapi>=0.115",
+    "hijridate>=2.6.0",
     "itsdangerous>=2.2",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.7",

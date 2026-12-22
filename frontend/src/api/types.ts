@@ -167,13 +167,26 @@ export type Done = {
   can_undo: boolean
 }
 
-/** Something to do on certain days. Monday is 0; no weekdays means once, on `starts_on`. */
+export type DayPart = 'morning' | 'noon' | 'night'
+
+export type Hijri = { year: number; month: number; day: number }
+
+/** Something to do on certain days. With neither weekdays nor Hijri days: once, on `starts_on`. */
 export type Habit = {
   id: number
   title: string
   notes: string | null
+  /** Monday is 0. */
   weekdays: number[] | null
   starts_on: string
+  part: DayPart | null
+  /** Repeating ones never show on the Eids, on Ashura, or beside Ramadan's own fast. */
+  fast: boolean
+  /** Days of a Hijri month (null: of every month); -1 is its last day. */
+  hijri_days: number[] | null
+  hijri_month: number | null
+  /** It shows on the evening before those days. */
+  hijri_eve: boolean
   earliest_start: string
   /** It has days that can't change any more, so it can be stopped but not deleted. */
   has_past: boolean
@@ -181,9 +194,23 @@ export type Habit = {
 
 export type HabitInput = Omit<Habit, 'id' | 'earliest_start' | 'has_past'>
 
-export type DayHabit = { id: number; title: string; notes: string | null; done: boolean }
+export type DayHabit = {
+  id: number
+  title: string
+  notes: string | null
+  done: boolean
+  part: DayPart | null
+  /** It comes every day, so it isn't special to this one. */
+  daily: boolean
+}
 
-export type HabitDay = { day: string; habits: DayHabit[] }
+export type HabitDay = {
+  day: string
+  hijri: Hijri | null
+  /** What the day is known for. */
+  events: string[]
+  habits: DayHabit[]
+}
 
 export type HabitMonth = { today: string; days: HabitDay[] }
 

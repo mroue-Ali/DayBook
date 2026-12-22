@@ -449,6 +449,12 @@ class TaskCompletion(Base):
     task: Mapped[Task] = relationship()
 
 
+class DayPart(StrEnum):
+    morning = "morning"  # from before dawn
+    noon = "noon"
+    night = "night"
+
+
 class Habit(Base):
     """Something to do on certain days. Once it has past days, a change ends this row and
     starts a new one, so the past keeps showing what was asked at the time."""
@@ -456,13 +462,30 @@ class Habit(Base):
     __tablename__ = "habits"
     __table_args__ = (
         CheckConstraint("weekdays IS NULL OR cardinality(weekdays) > 0", name="weekdays_not_empty"),
+        CheckConstraint(
+            "hijri_days IS NULL OR cardinality(hijri_days) > 0", name="hijri_days_not_empty"
+        ),
+        CheckConstraint(
+            "hijri_days IS NOT NULL OR (hijri_month IS NULL AND NOT hijri_eve)",
+            name="hijri_needs_days",
+        ),
+        CheckConstraint("hijri_month BETWEEN 1 AND 12", name="hijri_month"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)
-    # Monday is 0. None means it happens once, on starts_on.
+    part: Mapped[DayPart | None] = mapped_column(
+        Enum(DayPart, native_enum=False, length=10, name="part", create_constraint=True)
+    )
+    fast: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
+    # Monday is 0. With neither these nor Hijri days it happens once, on starts_on.
     weekdays: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
+    # Days of a Hijri month (None: every month); -1 is its last. With weekdays, both must match.
+    hijri_days: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
+    hijri_month: Mapped[int | None] = mapped_column(SmallInteger)
+    # It belongs to the night before those days, so it shows on the evening before.
+    hijri_eve: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
     starts_on: Mapped[date]
     # The last day it happens. Always None when it happens once.
     ends_on: Mapped[date | None]
@@ -484,6 +507,15 @@ class HabitTick(Base):
         ForeignKey("habits.id", ondelete="CASCADE"), primary_key=True
     )
     day: Mapped[date] = mapped_column(primary_key=True)
+
+
+class HijriShift(Base):
+    """From this day on, the Hijri date is this many days off the calculated one."""
+
+    __tablename__ = "hijri_shifts"
+
+    from_day: Mapped[date] = mapped_column(primary_key=True)
+    shift: Mapped[int] = mapped_column(SmallInteger)
 
 
 class WorkList(Base):

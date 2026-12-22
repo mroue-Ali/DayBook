@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import { useDone, useTasks } from '../api/queries'
 import type { Task } from '../api/types'
 import { HabitCalendar } from '../components/HabitCalendar'
-import { HabitChecklist, HabitDialog, HabitList } from '../components/Habits'
+import { DayChecklist, HabitDialog, HabitList, HijriSetting } from '../components/Habits'
 import { Icon } from '../components/Icon'
 import { DoneList, QuickAdd, TaskDialog, TaskList } from '../components/Tasks'
 import { WorkView } from '../components/WorkView'
@@ -58,21 +58,49 @@ function PersonalView() {
   )
 }
 
-function ReligiousView() {
+const RELIGIOUS_VIEWS = [
+  { value: 'today', label: 'Today' },
+  { value: 'calendar', label: 'Calendar' },
+  { value: 'manage', label: 'Manage' },
+] as const
+
+type ReligiousTab = (typeof RELIGIOUS_VIEWS)[number]['value']
+
+function ReligiousView({ view, onAdd }: { view: ReligiousTab; onAdd: () => void }) {
+  const navigate = useNavigate()
   return (
-    <div className="columns habits">
-      <div className="stack">
+    <div className="stack religious">
+      <Segmented
+        label="View"
+        value={view}
+        options={RELIGIOUS_VIEWS}
+        onChange={(next) =>
+          navigate(next === 'today' ? '/todos/religious' : `/todos/religious/${next}`)
+        }
+      />
+      {view === 'today' && <DayChecklist />}
+      {view === 'calendar' && (
         <section className="card">
-          <HabitChecklist />
+          <HabitCalendar />
         </section>
-        <section className="card">
-          <h2>My habits</h2>
-          <HabitList />
-        </section>
-      </div>
-      <section className="card">
-        <HabitCalendar />
-      </section>
+      )}
+      {view === 'manage' && (
+        <>
+          <section className="card">
+            <div className="side-head">
+              <h2>My habits</h2>
+              <button type="button" className="btn small" onClick={onAdd}>
+                <Icon name="plus" size={16} /> Add habit
+              </button>
+            </div>
+            <HabitList />
+          </section>
+          <section className="card">
+            <h2>Hijri date</h2>
+            <HijriSetting />
+          </section>
+        </>
+      )}
     </div>
   )
 }
@@ -95,15 +123,20 @@ export function TodosPage() {
           options={TABS}
           onChange={(next) => navigate(`/todos/${next}`)}
         />
-        {tab !== 'work' && (
+        {tab === 'personal' && (
           <button type="button" className="btn primary" onClick={() => setAdding(true)}>
-            <Icon name="plus" size={18} /> {tab === 'religious' ? 'Add habit' : 'Add task'}
+            <Icon name="plus" size={18} /> Add task
           </button>
         )}
       </header>
       {tab === 'work' && <WorkView board={params.board} />}
       {tab === 'personal' && <PersonalView />}
-      {tab === 'religious' && <ReligiousView />}
+      {tab === 'religious' && (
+        <ReligiousView
+          view={RELIGIOUS_VIEWS.find((v) => v.value === params.board)?.value ?? 'today'}
+          onAdd={() => setAdding(true)}
+        />
+      )}
       {adding &&
         (tab === 'religious' ? <HabitDialog onClose={close} /> : <TaskDialog onClose={close} />)}
     </>

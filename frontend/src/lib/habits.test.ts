@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import type { HabitDay } from '../api/types'
-import { dayCount, monthCells, whenLabel } from './habits'
+import type { DayHabit } from '../api/types'
+import { dayCount, monthCells, partAt, splitDay, whenLabel } from './habits'
 
 test('a month starts under its own weekday, Monday first', () => {
   const december = monthCells('2026-12') // the 1st is a Tuesday
@@ -12,16 +12,64 @@ test('a month starts under its own weekday, Monday first', () => {
 })
 
 test('when a habit happens', () => {
-  const starts_on = '2026-12-10'
-  expect(whenLabel({ weekdays: [0, 1, 2, 3, 4, 5, 6], starts_on })).toBe('Every day')
-  expect(whenLabel({ weekdays: [0, 3], starts_on })).toBe('Mon, Thu')
-  expect(whenLabel({ weekdays: null, starts_on })).toBe('Thu 10 Dec')
+  const once = {
+    starts_on: '2026-12-10',
+    weekdays: null,
+    hijri_days: null,
+    hijri_month: null,
+    hijri_eve: false,
+  }
+  expect(whenLabel({ ...once, weekdays: [0, 1, 2, 3, 4, 5, 6] })).toBe('Every day')
+  expect(whenLabel({ ...once, weekdays: [0, 3] })).toBe('Mon, Thu')
+  expect(whenLabel(once)).toBe('Thu 10 Dec')
+  const eve = { ...once, hijri_days: [27], hijri_month: 7, hijri_eve: true }
+  expect(whenLabel(eve)).toBe('Eve of 27 Rajab')
+  expect(whenLabel({ ...once, weekdays: [3], hijri_days: [1, 2] })).toBe(
+    'Thu, 1–2 of each month',
+  )
+})
+
+const row = (more: Partial<DayHabit>): DayHabit => ({
+  id: 1,
+  title: 'x',
+  notes: null,
+  done: false,
+  part: null,
+  daily: true,
+  ...more,
+})
+
+test('a day is split into what is only for it, and the daily ones by part', () => {
+  const day = splitDay([
+    row({ id: 1, part: 'night' }),
+    row({ id: 2, part: 'night', daily: false }),
+    row({ id: 3 }),
+    row({ id: 4, part: 'morning', daily: false }),
+    row({ id: 5, part: 'morning' }),
+  ])
+  expect(day.special.map((h) => h.id)).toEqual([4, 2])
+  expect(day.parts.map((p) => [p.label, p.habits.map((h) => h.id)])).toEqual([
+    ['Dawn and morning', [5]],
+    ['Evening and night', [1]],
+    ['Any time', [3]],
+  ])
+})
+
+test('the part of the day by the hour', () => {
+  expect([0, 11, 12, 16, 17, 23].map(partAt)).toEqual([
+    'morning',
+    'morning',
+    'noon',
+    'noon',
+    'night',
+    'night',
+  ])
 })
 
 test('a day says how much was done, and a later one how much is planned', () => {
-  const day = (iso: string, ...done: boolean[]): HabitDay => ({
+  const day = (iso: string, ...done: boolean[]) => ({
     day: iso,
-    habits: done.map((d, id) => ({ id, title: 'x', notes: null, done: d })),
+    habits: done.map((d, id) => row({ id, done: d })),
   })
   const now = '2026-12-17'
   expect(dayCount(day('2026-12-16'), now)).toBe('')

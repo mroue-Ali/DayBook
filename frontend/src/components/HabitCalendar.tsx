@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useHabitMonth } from '../api/queries'
 import type { HabitDay } from '../api/types'
 import { longDay, monthName, shiftMonth, today } from '../lib/dates'
-import { WEEKDAYS, dayCount, monthCells } from '../lib/habits'
+import { WEEKDAYS, dayCount, monthCells, splitDay } from '../lib/habits'
+import { HijriLine } from './Habits'
 import { Icon } from './Icon'
 import { Empty, QueryState } from './ui'
 
@@ -65,7 +66,7 @@ export function HabitCalendar() {
                 <button
                   key={day.day}
                   type="button"
-                  className={all ? 'calendar-day all' : 'calendar-day'}
+                  className={`calendar-day${all ? ' all' : ''}${day.events.length ? ' known' : ''}`}
                   aria-label={describe(day, now)}
                   aria-pressed={day === open}
                   aria-current={day.day === now ? 'date' : undefined}
@@ -80,9 +81,10 @@ export function HabitCalendar() {
           {open ? (
             <>
               <h3>{longDay(open.day)}</h3>
+              <HijriLine day={open} />
               {open.habits.length === 0 && <Empty>Nothing on this day.</Empty>}
               <ul className="rows">
-                {open.habits.map((habit) => (
+                {[...splitDay(open.habits).special, ...splitDay(open.habits).daily].map((habit) => (
                   <li key={habit.id} className={habit.done ? 'task done' : 'task'}>
                     <span className="task-body">
                       <span className="task-title" dir="auto">
