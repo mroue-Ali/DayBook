@@ -116,6 +116,7 @@ def habit_days(db: Session, first: date, until: date) -> list[HabitDayOut]:
                         notes=h.notes,
                         done=h.id in ticked,
                         part=h.part,
+                        prayer=h.prayer,
                         daily=_daily(h),
                     )
                     for h in _one_fast([h for h in habits if happens_on(h, day, calendar)], ticked)
@@ -142,6 +143,7 @@ def _out(db: Session, habit: Habit, today: date) -> HabitOut:
         weekdays=habit.weekdays,
         starts_on=habit.starts_on,
         part=habit.part,
+        prayer=habit.prayer,
         fast=habit.fast,
         hijri_days=habit.hijri_days,
         hijri_month=habit.hijri_month,
@@ -178,6 +180,14 @@ def today_and_tomorrow(
 ) -> list[HabitDayOut]:
     today = ctx.today()
     return habit_days(db, today, today + 2 * DAY)
+
+
+@router.get("/week")
+def last_seven_days(
+    ctx: AppContext = Depends(get_context), db: Session = Depends(get_db)
+) -> list[HabitDayOut]:
+    today = ctx.today()
+    return habit_days(db, today - 6 * DAY, today + DAY)
 
 
 @router.get("/days")
@@ -279,8 +289,8 @@ def stop_habit(
 
 def _tickable(db: Session, habit_id: int, day: date, today: date) -> None:
     habit = _locked(db, habit_id)
-    if day != today:
-        raise conflict("Only today can be changed")
+    if day not in (today, today - DAY):
+        raise conflict("Only today and yesterday can be changed")
     if not happens_on(habit, day, HijriCalendar.load(db)):
         raise conflict("That habit isn't on this day")
 

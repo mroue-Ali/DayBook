@@ -455,6 +455,14 @@ class DayPart(StrEnum):
     night = "night"
 
 
+class Prayer(StrEnum):
+    fajr = "fajr"
+    dhuhr = "dhuhr"
+    asr = "asr"
+    maghrib = "maghrib"
+    isha = "isha"
+
+
 class Habit(Base):
     """Something to do on certain days. Once it has past days, a change ends this row and
     starts a new one, so the past keeps showing what was asked at the time."""
@@ -477,6 +485,10 @@ class Habit(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     part: Mapped[DayPart | None] = mapped_column(
         Enum(DayPart, native_enum=False, length=10, name="part", create_constraint=True)
+    )
+    # Which of the five daily prayers it is, if any.
+    prayer: Mapped[Prayer | None] = mapped_column(
+        Enum(Prayer, native_enum=False, length=10, name="prayer", create_constraint=True)
     )
     fast: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
     # Monday is 0. With neither these nor Hijri days it happens once, on starts_on.

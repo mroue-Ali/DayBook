@@ -100,15 +100,49 @@ def test_tick_and_untick_today(api: Api) -> None:
     assert month(api)[TODAY] == [("1 page Quran", False)]
 
 
-def test_only_today_can_be_ticked(api: Api, clock: FakeClock) -> None:
+def test_only_today_and_yesterday_can_be_ticked(api: Api, clock: FakeClock) -> None:
     row = habit(api)
-    tick(api, row, "2026-12-02", status=409)
+    tick(api, row, "2026-12-02", status=409)  # it hadn't started
     tick(api, row, "2026-12-04", status=409)
-    tick(api, row)
+    clock.advance(days=1)
+    tick(api, row, TODAY)
+    untick(api, row, TODAY)
+    tick(api, row, TODAY)
     clock.advance(days=1)
     tick(api, row, TODAY, status=409)
     untick(api, row, TODAY, status=409)
     assert month(api)[TODAY] == [("1 page Quran", True)]
+
+
+def test_yesterday_can_be_ticked_after_a_change_or_a_stop(api: Api, clock: FakeClock) -> None:
+    changed, stopped = habit(api, "1 page"), habit(api, "Du'aa")
+    clock.advance(days=1)
+    new = change(api, changed, title="2 pages")
+    api.delete(f"/habits/{stopped['id']}")
+    tick(api, changed, TODAY)
+    tick(api, stopped, TODAY)
+    tick(api, new, TODAY, status=409)
+    assert month(api)[TODAY] == [("1 page", True), ("Du'aa", True)]
+
+
+def test_the_last_seven_days(api: Api, clock: FakeClock) -> None:
+    row = habit(api)
+    clock.advance(days=2)
+    tick(api, row, "2026-12-04")
+    days = api.get("/habits/week")
+    assert [d["day"] for d in days] == [
+        *("2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"),
+        *(TODAY, "2026-12-04", "2026-12-05"),
+    ]
+    assert [[h["done"] for h in d["habits"]] for d in days[3:]] == [[], [False], [True], [False]]
+
+
+def test_a_prayer_is_known_as_one(api: Api, clock: FakeClock) -> None:
+    row = habit(api, "Fajr prayer", prayer="fajr")
+    habit(api, prayer="witr", status=422)
+    assert api.get("/habits/today")[0]["habits"][0]["prayer"] == "fajr"
+    clock.advance(days=1)
+    assert change(api, row, title="صلاة الفجر", prayer="fajr")["prayer"] == "fajr"
 
 
 def test_a_habit_not_on_today_cant_be_ticked(api: Api) -> None:

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useHabitMonth } from '../api/queries'
-import type { HabitDay } from '../api/types'
+import type { DayHabit, HabitDay } from '../api/types'
 import { longDay, monthName, shiftMonth, today } from '../lib/dates'
 import { WEEKDAYS, dayCount, monthCells, splitDay } from '../lib/habits'
 import { HijriLine } from './Habits'
@@ -16,6 +16,11 @@ function describe(day: HabitDay, now: string): string {
   const count = dayCount(day, now)
   if (!count) return `${longDay(day.day)}, nothing`
   return `${longDay(day.day)}, ${count.replace('/', ' of ')} ${day.day > now ? 'planned' : 'done'}`
+}
+
+function inOrder(habits: DayHabit[]): DayHabit[] {
+  const { prayers, special, extras } = splitDay(habits)
+  return [...prayers, ...special, ...extras]
 }
 
 /** What every day of a month held or will hold. Nothing can be changed from here. */
@@ -84,7 +89,7 @@ export function HabitCalendar() {
               <HijriLine day={open} />
               {open.habits.length === 0 && <Empty>Nothing on this day.</Empty>}
               <ul className="rows">
-                {[...splitDay(open.habits).special, ...splitDay(open.habits).daily].map((habit) => (
+                {inOrder(open.habits).map((habit) => (
                   <li key={habit.id} className={habit.done ? 'task done' : 'task'}>
                     <span className="task-body">
                       <span className="task-title" dir="auto">

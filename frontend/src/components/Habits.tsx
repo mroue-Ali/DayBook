@@ -1,52 +1,58 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import { useHabitDays, useHabits, useSave } from '../api/queries'
-import type { DayHabit, DayPart, Habit, HabitDay, HabitInput } from '../api/types'
+import { useHabitDays, useHabitWeek, useHabits, useSave, useTick } from '../api/queries'
+import type { DayHabit, DayPart, Habit, HabitDay, HabitInput, Prayer } from '../api/types'
 import { longDay, midSentence, relativeDay, today } from '../lib/dates'
 import {
   EVERY_DAY,
   PARTS,
+  PRAYERS,
+  TOGETHER,
   WEEKDAYS,
   doneOf,
   partAt,
   splitDay,
+  weekRows,
   whenLabel,
 } from '../lib/habits'
 import { HIJRI_MONTHS, hijriDate } from '../lib/hijri'
 import { Icon } from './Icon'
-import { DeleteButton, Dialog, Empty, ErrorText, Field, Form, QueryState } from './ui'
+import { DeleteButton, Dialog, Empty, ErrorText, Field, Form, QueryState, Segmented } from './ui'
 
 /** `day` makes it tickable. Without it the habit is only shown. */
 function HabitRow({ habit, day }: { habit: DayHabit; day?: string }) {
-  const toggle = useSave(() =>
-    api(`/habits/${habit.id}/ticks/${day}`, habit.done ? 'DELETE' : 'PUT'),
+  const tick = useTick()
+  const text = (
+    <span className="task-body">
+      <span className="task-title" dir="auto">
+        {habit.title}
+      </span>
+      {habit.notes && (
+        <span className="meta" dir="auto">
+          {habit.notes}
+        </span>
+      )}
+    </span>
   )
   return (
     <li className={habit.done ? 'task done' : 'task'}>
-      {day && (
+      {day ? (
         <button
           type="button"
-          className="tick"
+          className="habit"
           aria-pressed={habit.done}
-          aria-label={`Done: ${habit.title}`}
-          disabled={toggle.isPending}
-          onClick={() => toggle.mutate()}
+          onClick={() => tick.mutate({ ids: [habit.id], day, done: !habit.done })}
         >
-          <Icon name="check" size={14} />
-        </button>
-      )}
-      <span className="task-body">
-        <span className="task-title" dir="auto">
-          {habit.title}
-        </span>
-        {habit.notes && (
-          <span className="meta" dir="auto">
-            {habit.notes}
+          <span className="tick">
+            <Icon name="check" size={16} />
           </span>
-        )}
-      </span>
-      <ErrorText message={toggle.error?.message} />
+          {text}
+        </button>
+      ) : (
+        text
+      )}
+      <ErrorText message={tick.error?.message} />
     </li>
   )
 }
@@ -58,6 +64,77 @@ function Rows({ habits, day }: { habits: DayHabit[]; day?: string }) {
         <HabitRow key={habit.id} habit={habit} day={day} />
       ))}
     </ul>
+  )
+}
+
+const allDone = (habits: DayHabit[]) => habits.every((h) => h.done)
+
+/** A big button for each prayer, and one for each two that are often prayed together. */
+function Prayers({ habits, day }: { habits: DayHabit[]; day: string }) {
+  const tick = useTick()
+  const set = (chosen: DayHabit[]) =>
+    tick.mutate({ ids: chosen.map((h) => h.id), day, done: !allDone(chosen) })
+  const pairs = TOGETHER.map((pair) => ({
+    label: pair.label,
+    habits: habits.filter((h) => h.prayer && pair.prayers.includes(h.prayer)),
+  })).filter((pair) => pair.habits.length === 2)
+  return (
+    <>
+      <div className="prayers" role="group" aria-label="Prayers">
+        {habits.map((habit) => (
+          <button
+            key={habit.id}
+            type="button"
+            aria-pressed={habit.done}
+            onClick={() => set([habit])}
+          >
+            <span className="prayer-mark">
+              <Icon name="check" size={22} />
+            </span>
+            {PRAYERS.find((p) => p.value === habit.prayer)?.label}
+          </button>
+        ))}
+      </div>
+      {pairs.length > 0 && (
+        <div className="together" role="group" aria-label="Prayed together">
+          {pairs.map((pair) => (
+            <button
+              key={pair.label}
+              type="button"
+              className="btn small"
+              aria-pressed={allDone(pair.habits)}
+              onClick={() => set(pair.habits)}
+            >
+              {pair.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <ErrorText message={tick.error?.message} />
+    </>
+  )
+}
+
+/** The daily acts beside the prayers, one part of the day at a time. */
+function Extras({ habits, day }: { habits: DayHabit[]; day: string }) {
+  const { parts } = splitDay(habits)
+  const [chosen, setChosen] = useState<string>(() => partAt(new Date().getHours()))
+  const nameOf = (part: DayPart | null) => part ?? 'any'
+  const open = parts.find((p) => nameOf(p.value) === chosen) ?? parts[0]
+  if (!open) return <Empty>No other daily acts. Add one in Manage.</Empty>
+  return (
+    <>
+      <Segmented
+        label="Part of the day"
+        value={nameOf(open.value)}
+        options={parts.map((p) => ({
+          value: nameOf(p.value),
+          label: `${p.short} ${p.habits.filter((h) => h.done).length}/${p.habits.length}`,
+        }))}
+        onChange={setChosen}
+      />
+      <Rows habits={open.habits} day={day} />
+    </>
   )
 }
 
@@ -76,74 +153,134 @@ export function HijriLine({ day }: { day: HabitDay }) {
   )
 }
 
-/** Today and nothing else: what is only for today, then the daily ones by part of the day. */
+/** Today and nothing else: the prayers, what is only for today, and the extras. */
 export function DayChecklist() {
   const query = useHabitDays()
-  const [nowPart] = useState(() => partAt(new Date().getHours()))
   if (!query.data) return <QueryState queries={[query]} />
   const [now] = query.data
-  const { special, daily, parts } = splitDay(now.habits)
+  const { prayers, special, extras } = splitDay(now.habits)
   return (
     <>
       <section className="card">
         <h2>{longDay(now.day)}</h2>
         <HijriLine day={now} />
-        <h3>Only today</h3>
+        {prayers.length > 0 && <Prayers habits={prayers} day={now.day} />}
+      </section>
+      <section className="card">
+        <h2>Only today</h2>
         {special.length === 0 ? (
           <Empty>Nothing special today.</Empty>
         ) : (
           <Rows habits={special} day={now.day} />
         )}
       </section>
-      <section className="card">
+      <section className="card extras">
         <div className="side-head">
-          <h2>Every day</h2>
-          <span className="meta">{doneOf(daily)}</span>
+          <h2>Extras</h2>
+          {extras.length > 0 && <span className="meta">{doneOf(extras)}</span>}
         </div>
-        {parts.length === 0 && <Empty>No daily acts. Add one in Manage.</Empty>}
-        {parts.map((part) => (
-          <details
-            key={part.label}
-            className="day-part"
-            open={part.value === nowPart || part.value === null}
-          >
-            <summary>
-              <strong>{part.label}</strong>
-              {part.habits.every((h) => h.done) ? (
-                <span className="with-icon all-done">
-                  <Icon name="check" size={14} /> All done
-                </span>
-              ) : (
-                <span>{doneOf(part.habits)}</span>
-              )}
-            </summary>
-            <Rows habits={part.habits} day={now.day} />
-          </details>
-        ))}
+        <Extras habits={now.habits} day={now.day} />
+      </section>
+      <Link className="text-link" to="/todos/religious/week">
+        Fill in yesterday <Icon name="arrow" size={16} />
+      </Link>
+    </>
+  )
+}
+
+const CELLS = { done: 'Done', open: 'Not done', none: 'Not on this day' }
+
+/** The last seven days at a glance, and yesterday, which can still be filled in. */
+export function HabitWeek() {
+  const query = useHabitWeek()
+  if (!query.data) return <QueryState queries={[query]} />
+  const days = query.data
+  const rows = weekRows(days)
+  const yesterday = days[days.length - 2]
+  const { prayers, special, extras } = splitDay(yesterday.habits)
+  return (
+    <>
+      <section className="card">
+        <h2>Last seven days</h2>
+        {rows.length === 0 ? (
+          <Empty>No daily acts. Add one in Manage.</Empty>
+        ) : (
+          <table className="week">
+            <thead>
+              <tr>
+                <td />
+                {days.map((d) => (
+                  <th key={d.day} scope="col" aria-label={longDay(d.day)}>
+                    {longDay(d.day).slice(0, 2)}
+                    <span>{Number(d.day.slice(8))}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ habit, cells }) => (
+                <tr key={habit.id}>
+                  <th scope="row" dir="auto">
+                    {PRAYERS.find((p) => p.value === habit.prayer)?.label ?? habit.title}
+                  </th>
+                  {cells.map((done, n) => {
+                    const state = done === null ? 'none' : done ? 'done' : 'open'
+                    return (
+                      <td key={days[n].day}>
+                        <span className={`dot ${state}`} role="img" aria-label={CELLS[state]} />
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <section className="card extras">
+        <h2>Yesterday</h2>
+        <p className="hint">Fill in what you did after midnight or forgot to tick.</p>
+        {yesterday.habits.length === 0 && <Empty>Nothing on this day.</Empty>}
+        {prayers.length > 0 && <Prayers habits={prayers} day={yesterday.day} />}
+        {special.length > 0 && (
+          <>
+            <h3>Only yesterday</h3>
+            <Rows habits={special} day={yesterday.day} />
+          </>
+        )}
+        {extras.length > 0 && (
+          <>
+            <h3>Extras</h3>
+            <Extras habits={yesterday.habits} day={yesterday.day} />
+          </>
+        )}
       </section>
     </>
   )
 }
 
-/** For the landing page: only what isn't daily, today and tomorrow, and a line for the rest. */
+/** For the landing page: the prayers, what isn't daily today and tomorrow, and a line for the
+ * rest. */
 export function SpecialToday() {
   const query = useHabitDays()
   if (!query.data) return <QueryState queries={[query]} />
   const [now, next] = query.data
-  const { special, daily } = splitDay(now.habits)
+  const { prayers, special, extras } = splitDay(now.habits)
   const coming = splitDay(next.habits).special
   return (
     <>
       <HijriLine day={now} />
+      {prayers.length > 0 && <Prayers habits={prayers} day={now.day} />}
+      <h3>Only today</h3>
       {special.length === 0 ? (
         <Empty>Nothing special today.</Empty>
       ) : (
         <Rows habits={special} day={now.day} />
       )}
-      {daily.length > 0 && (
+      {extras.length > 0 && (
         <Link className="every-day" to="/todos/religious">
-          <span>Every day</span>
-          <span className="meta">{doneOf(daily)}</span>
+          <span>Extras</span>
+          <span className="meta">{doneOf(extras)}</span>
         </Link>
       )}
       {(coming.length > 0 || next.events.length > 0) && (
@@ -269,6 +406,7 @@ export function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => 
     habit?.has_past ? '' : (habit?.starts_on ?? today()),
   )
   const [part, setPart] = useState<DayPart | null>(habit?.part ?? null)
+  const [prayer, setPrayer] = useState<Prayer | null>(habit?.prayer ?? null)
   const [fast, setFast] = useState(habit?.fast ?? false)
   const [hijriMonth, setHijriMonth] = useState(habit?.hijri_month ?? null)
   const [hijriDay, setHijriDay] = useState(habit?.hijri_days?.[0] ?? 1)
@@ -300,6 +438,7 @@ export function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => 
         title,
         notes: notes.trim() || null,
         part,
+        prayer,
         fast,
         ...(when === 'hijri'
           ? fixed
@@ -428,6 +567,19 @@ export function HabitDialog({ habit, onClose }: { habit?: Habit; onClose: () => 
           >
             {PARTS.map(({ value, label }) => (
               <option key={label} value={value ?? ''}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Prayer button">
+          <select
+            value={prayer ?? ''}
+            onChange={(e) => setPrayer((e.target.value || null) as Prayer | null)}
+          >
+            <option value="">None</option>
+            {PRAYERS.map(({ value, label }) => (
+              <option key={value} value={value}>
                 {label}
               </option>
             ))}

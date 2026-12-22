@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import { useDone, useTasks } from '../api/queries'
 import type { Task } from '../api/types'
 import { HabitCalendar } from '../components/HabitCalendar'
-import { DayChecklist, HabitDialog, HabitList, HijriSetting } from '../components/Habits'
+import { DayChecklist, HabitDialog, HabitList, HabitWeek, HijriSetting } from '../components/Habits'
 import { Icon } from '../components/Icon'
 import { DoneList, QuickAdd, TaskDialog, TaskList } from '../components/Tasks'
 import { WorkView } from '../components/WorkView'
@@ -60,6 +60,7 @@ function PersonalView() {
 
 const RELIGIOUS_VIEWS = [
   { value: 'today', label: 'Today' },
+  { value: 'week', label: 'Week' },
   { value: 'calendar', label: 'Calendar' },
   { value: 'manage', label: 'Manage' },
 ] as const
@@ -79,6 +80,7 @@ function ReligiousView({ view, onAdd }: { view: ReligiousTab; onAdd: () => void 
         }
       />
       {view === 'today' && <DayChecklist />}
+      {view === 'week' && <HabitWeek />}
       {view === 'calendar' && (
         <section className="card">
           <HabitCalendar />

@@ -169,6 +169,9 @@ export type Done = {
 
 export type DayPart = 'morning' | 'noon' | 'night'
 
+/** The five daily prayers. */
+export type Prayer = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
+
 export type Hijri = { year: number; month: number; day: number }
 
 /** Something to do on certain days. With neither weekdays nor Hijri days: once, on `starts_on`. */
@@ -180,6 +183,7 @@ export type Habit = {
   weekdays: number[] | null
   starts_on: string
   part: DayPart | null
+  prayer: Prayer | null
   /** Repeating ones never show on the Eids, on Ashura, or beside Ramadan's own fast. */
   fast: boolean
   /** Days of a Hijri month (null: of every month); -1 is its last day. */
@@ -200,6 +204,7 @@ export type DayHabit = {
   notes: string | null
   done: boolean
   part: DayPart | null
+  prayer: Prayer | null
   /** It comes every day, so it isn't special to this one. */
   daily: boolean
 }

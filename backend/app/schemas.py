@@ -21,6 +21,7 @@ from app.models import (
     LoanKind,
     MoneyArea,
     MoveKind,
+    Prayer,
     Repeat,
     Stage,
     TransactionKind,
@@ -492,6 +493,7 @@ class HabitIn(BaseModel):
     weekdays: Annotated[list[Weekday], Field(min_length=1)] | None
     starts_on: Day
     part: DayPart | None = None
+    prayer: Prayer | None = None
     fast: bool = False
     hijri_days: Annotated[list[HijriDay], Field(min_length=1)] | None = None
     hijri_month: Annotated[int, Field(strict=True, ge=1, le=12)] | None = None
@@ -526,6 +528,7 @@ class HabitOut(Out):
     weekdays: list[int] | None
     starts_on: date
     part: DayPart | None
+    prayer: Prayer | None
     fast: bool
     hijri_days: list[int] | None
     hijri_month: int | None
@@ -540,6 +543,7 @@ class DayHabitOut(Out):
     notes: str | None
     done: bool
     part: DayPart | None
+    prayer: Prayer | None
     daily: bool  # it comes every day, so it isn't special to this one
 
 

@@ -785,6 +785,159 @@ input.amount {
   color: var(--in);
 }
 
+.habit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.habit:hover {
+  background: var(--hover);
+}
+
+.habit .tick {
+  width: 26px;
+  height: 26px;
+  color: transparent;
+}
+
+.done .habit .tick {
+  color: var(--in);
+}
+
+.prayers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.prayers button {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.prayers button:hover {
+  background: var(--hover);
+}
+
+.prayer-mark {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.prayers [aria-pressed='true'] .prayer-mark {
+  border-color: var(--in);
+  background: var(--in-soft);
+  color: var(--in);
+}
+
+.together {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.together .btn {
+  min-height: 44px;
+}
+
+.together [aria-pressed='true'] {
+  border-color: var(--in-soft);
+  background: var(--in-soft);
+  color: var(--in);
+}
+
+.extras .segmented {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.extras .segmented button {
+  min-height: 42px;
+  padding-inline: 4px;
+}
+
+.week {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+.week :is(th, td) {
+  width: 30px;
+  padding: 7px 0;
+  text-align: center;
+}
+
+.week thead :is(th, span) {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.week thead span {
+  display: block;
+}
+
+.week thead td,
+.week tbody th {
+  width: auto;
+  padding-inline-end: 8px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.week tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.dot.done {
+  border-color: var(--in);
+  background: var(--in);
+}
+
+.dot.none {
+  width: 6px;
+  height: 2px;
+  border: 0;
+  border-radius: 0;
+  background: var(--border-strong);
+}
+
 .every-day {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import type { DayHabit, DayPart, Habit, HabitDay } from '../api/types'
+import type { DayHabit, DayPart, Habit, HabitDay, Prayer } from '../api/types'
 import { shortDay } from './dates'
 import { hijriDays } from './hijri'
 
@@ -30,11 +30,11 @@ export function whenLabel({ weekdays, starts_on, hijri_days, hijri_month, hijri_
 const weekdayNames = (weekdays: number[] | null) =>
   weekdays?.map((n) => WEEKDAYS[n]).join(', ')
 
-export const PARTS: { value: DayPart | null; label: string }[] = [
-  { value: 'morning', label: 'Dawn and morning' },
-  { value: 'noon', label: 'Noon and afternoon' },
-  { value: 'night', label: 'Evening and night' },
-  { value: null, label: 'Any time' },
+export const PARTS: { value: DayPart | null; label: string; short: string }[] = [
+  { value: 'morning', label: 'Dawn and morning', short: 'Dawn' },
+  { value: 'noon', label: 'Noon and afternoon', short: 'Noon' },
+  { value: 'night', label: 'Evening and night', short: 'Night' },
+  { value: null, label: 'Any time', short: 'Any time' },
 ]
 
 /** The part of the day it is now, for opening the right group. */
@@ -43,17 +43,57 @@ export function partAt(hour: number): DayPart {
   return hour < 17 ? 'noon' : 'night'
 }
 
-/** What is only for this day, in the order of the day; and the daily ones by part. */
+export const PRAYERS: { value: Prayer; label: string }[] = [
+  { value: 'fajr', label: 'Fajr' },
+  { value: 'dhuhr', label: 'Dhuhr' },
+  { value: 'asr', label: 'Asr' },
+  { value: 'maghrib', label: 'Maghrib' },
+  { value: 'isha', label: 'Isha' },
+]
+
+/** Often prayed one after the other. */
+export const TOGETHER: { label: string; prayers: Prayer[] }[] = [
+  { label: 'Dhuhr and Asr', prayers: ['dhuhr', 'asr'] },
+  { label: 'Maghrib and Isha', prayers: ['maghrib', 'isha'] },
+]
+
+/** The prayers, what is only for this day in the order of the day, and the other daily ones. */
 export function splitDay(habits: DayHabit[]) {
   const order = (h: DayHabit) => PARTS.findIndex((p) => p.value === h.part)
-  const daily = habits.filter((h) => h.daily)
+  const nth = (h: DayHabit) => PRAYERS.findIndex((p) => p.value === h.prayer)
+  const others = habits.filter((h) => !h.prayer)
+  const extras = others.filter((h) => h.daily)
   return {
-    special: habits.filter((h) => !h.daily).sort((a, b) => order(a) - order(b)),
-    daily,
-    parts: PARTS.map((p) => ({ ...p, habits: daily.filter((h) => h.part === p.value) })).filter(
+    prayers: habits.filter((h) => h.prayer).sort((a, b) => nth(a) - nth(b)),
+    special: others.filter((h) => !h.daily).sort((a, b) => order(a) - order(b)),
+    extras,
+    parts: PARTS.map((p) => ({ ...p, habits: extras.filter((h) => h.part === p.value) })).filter(
       (p) => p.habits.length > 0,
     ),
   }
+}
+
+export type Tick = { ids: number[]; day: string; done: boolean }
+
+export const withTick = (days: HabitDay[], { ids, day, done }: Tick): HabitDay[] =>
+  days.map((d) =>
+    d.day === day
+      ? { ...d, habits: d.habits.map((h) => (ids.includes(h.id) ? { ...h, done } : h)) }
+      : d,
+  )
+
+/** A row for each prayer and daily act of the last day; null where a day didn't have it. A
+ * changed habit is another one with the same name, so they are matched by what they are. */
+export function weekRows(days: HabitDay[]) {
+  const last = days.at(-1)
+  if (!last) return []
+  const { prayers, extras } = splitDay(last.habits)
+  const same = (a: DayHabit, b: DayHabit) =>
+    a.id === b.id || (a.prayer ? a.prayer === b.prayer : !b.prayer && a.title === b.title)
+  return [...prayers, ...extras].map((habit) => ({
+    habit,
+    cells: days.map((d) => d.habits.find((h) => same(habit, h))?.done ?? null),
+  }))
 }
 
 export const doneOf = (habits: DayHabit[]) =>

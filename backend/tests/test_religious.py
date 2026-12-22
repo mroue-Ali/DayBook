@@ -178,3 +178,10 @@ def test_the_full_list_is_added_once(old_database: Engine) -> None:  # noqa: F81
     assert all(r.weekdays or r.hijri_days for r in added)
     kumayl = next(r for r in added if r.title == "Dua Kumayl")
     assert (kumayl.weekdays, kumayl.part) == ([3], "night")
+    assert {r.title: r.prayer for r in added if r.prayer} == {
+        "Fajr prayer": "fajr",
+        "Dhuhr prayer": "dhuhr",
+        "Asr prayer": "asr",
+        "Maghrib prayer": "maghrib",
+        "Isha prayer": "isha",
+    }

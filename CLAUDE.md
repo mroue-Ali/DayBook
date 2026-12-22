@@ -5,8 +5,8 @@ One user, USD only, self-hosted on his VPS through webos. Decisions, rules and t
 what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-design.md`, then
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
 `2026-12-17-religious-checklist-design.md` (habits), `2026-12-17-work-boards-design.md`,
-`2026-12-22-left-to-spend-design.md`, `2026-12-22-religious-day-design.md` and
-`2026-12-22-diary-design.md`.
+`2026-12-22-left-to-spend-design.md`, `2026-12-22-religious-day-design.md`,
+`2026-12-22-religious-tracking-design.md` and `2026-12-22-diary-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -39,8 +39,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
   rounded once per project (`earned` in `routers/projects.py`). Pending is computed.
 - Hijri dates come from `app/hijri.py` only; the frontend shows what the API sends. A moved date
   applies from its day on. A repeating fast never shows on the Eids or Ashura (`_can_fast`).
-- Religious is habits (`routers/habits.py`), not tasks. Only today can be ticked and past days
-  never change: changing a habit that has some ends its row and starts a new one. What was
+- Religious is habits (`routers/habits.py`), not tasks. Only today and yesterday can be ticked
+  and older days never change: changing a habit that has some ends its row and starts a new one. What was
   missed is computed, and is never called late.
 - Work is cards on boards (`routers/work.py`), not tasks. A card belongs to exactly one freelance
   project or work list, and every project is a board. `done_on` is set exactly while a card is
