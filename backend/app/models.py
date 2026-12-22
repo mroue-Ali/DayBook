@@ -159,6 +159,10 @@ class Loan(Base):
     amount: Mapped[int] = mapped_column(BigInteger)
     started_on: Mapped[date]
     due_on: Mapped[date | None]
+    # The plan to pay it by `due_on` is fixed when it is set: from this day, for what was
+    # left then (`plan_paid` was paid before). Paying early covers its months in order.
+    plan_from: Mapped[date | None]
+    plan_paid: Mapped[int] = mapped_column(BigInteger, server_default="0")
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         SaDateTime(timezone=True), server_default=func.now()

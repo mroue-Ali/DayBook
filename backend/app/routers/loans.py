@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.db import get_db
+from app.db import AppContext, get_context, get_db
 from app.ledger import (
     bad_request,
     conflict,
@@ -80,6 +80,8 @@ def loans_out(db: Session, loans: Iterable[Loan]) -> list[LoanOut]:
                 amount=loan.amount,
                 started_on=loan.started_on,
                 due_on=loan.due_on,
+                plan_from=loan.plan_from,
+                plan_paid=loan.plan_paid,
                 note=loan.note,
                 account_name=opening.get(loan.id),
                 paid=paid,
@@ -120,9 +122,13 @@ def list_loans(area: MoneyArea | None = None, db: Session = Depends(get_db)) -> 
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_loan(body: LoanIn, db: Session = Depends(get_db)) -> LoanOut:
+def create_loan(
+    body: LoanIn, ctx: AppContext = Depends(get_context), db: Session = Depends(get_db)
+) -> LoanOut:
     loan = Loan(**body.model_dump(exclude={"account_id"}))
     loan.note = body.note or None
+    if loan.due_on is not None:
+        loan.plan_from, loan.plan_paid = ctx.today(), 0
     if body.account_id is not None:
         usable_account(db, body.account_id, area=body.area)
     db.add(loan)
@@ -141,13 +147,24 @@ def create_loan(body: LoanIn, db: Session = Depends(get_db)) -> LoanOut:
 
 
 @router.patch("/{loan_id}")
-def update_loan(loan_id: int, body: LoanPatch, db: Session = Depends(get_db)) -> LoanOut:
+def update_loan(
+    loan_id: int,
+    body: LoanPatch,
+    ctx: AppContext = Depends(get_context),
+    db: Session = Depends(get_db),
+) -> LoanOut:
     loan = _locked(db, loan_id)
     paid = paid_total(loan)
     if body.amount is not None and body.amount < paid:
         raise conflict(f"{format_money(paid)} is already paid, so it can't be less than that")
-    for key, value in body.changes().items():
+    changes = body.changes()
+    # A new due date or amount is a new plan, made today for what is left now. Only then.
+    replan = any(k in changes and changes[k] != getattr(loan, k) for k in ("due_on", "amount"))
+    for key, value in changes.items():
         setattr(loan, key, value)
+    if replan:
+        loan.plan_from = ctx.today() if loan.due_on is not None else None
+        loan.plan_paid = paid
     loan.note = loan.note or None
     opening = db.scalar(
         select(Transaction).where(

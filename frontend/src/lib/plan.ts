@@ -1,3 +1,4 @@
+import type { Loan } from '../api/types'
 import { today } from './dates'
 
 export type MonthlyPlan = { months: number; perMonth: number }
@@ -42,4 +43,26 @@ export function schedule(remaining: number, due: string, now = today()): Payment
     const day = `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(dd, last))}`
     return { day, amount: base + (i < extra ? 1 : 0) }
   })
+}
+
+type Planned = Pick<Loan, 'amount' | 'paid' | 'remaining' | 'due_on' | 'plan_from' | 'plan_paid'>
+
+/**
+ * What is still to pay on a loan's plan. The plan was fixed the day it was set: what was left
+ * then, split evenly up to the due date. Payments since cover its months in order, so paying
+ * a month early covers that month and leaves the others as they were.
+ */
+export function loanSchedule(loan: Planned, now = today()): Payment[] {
+  if (!loan.due_on || loan.remaining <= 0) return []
+  if (!loan.plan_from) return schedule(loan.remaining, loan.due_on, now)
+  const months = schedule(loan.amount - loan.plan_paid, loan.due_on, loan.plan_from)
+  if (months.length === 0) return [{ day: loan.due_on, amount: loan.remaining }]
+  let covered = loan.paid - loan.plan_paid
+  const left: Payment[] = []
+  for (const m of months) {
+    const part = Math.min(m.amount, Math.max(covered, 0))
+    covered -= part
+    if (m.amount > part) left.push({ day: m.day, amount: m.amount - part })
+  }
+  return left
 }

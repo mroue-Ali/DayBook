@@ -76,6 +76,9 @@ export type Loan = {
   amount: number
   started_on: string
   due_on: string | null
+  /** The day its plan was set, and what was already paid then. */
+  plan_from: string | null
+  plan_paid: number
   note: string | null
   account_name: string | null
   paid: number

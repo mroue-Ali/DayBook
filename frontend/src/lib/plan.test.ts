@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { monthlyPlan, paymentsLeft, schedule } from './plan'
+import { loanSchedule, monthlyPlan, paymentsLeft, schedule } from './plan'
 
 test('paymentsLeft counts payment days up to the due date', () => {
   expect(paymentsLeft('2027-06-10', '2026-12-10')).toBe(7)
@@ -26,4 +26,29 @@ test('schedule pays monthly on the due day and adds up exactly', () => {
   expect(odd.map((r) => r.amount)).toEqual([500, 500])
   expect(schedule(10, '2027-02-10', '2026-12-10').map((r) => r.amount)).toEqual([4, 3, 3])
   expect(schedule(500, '2026-12-01', '2026-12-11')).toEqual([])
+})
+
+const loan = (paid: number) => ({
+  amount: 20_000,
+  paid,
+  remaining: 20_000 - paid,
+  due_on: '2027-04-01',
+  plan_from: '2026-12-20',
+  plan_paid: 0,
+})
+
+test('loanSchedule keeps the plan made when it was set, paying months in order', () => {
+  const plan = loanSchedule(loan(0), '2026-12-22')
+  expect(plan.map((p) => p.day)).toEqual(['2027-01-01', '2027-02-01', '2027-03-01', '2027-04-01'])
+  expect(plan.map((p) => p.amount)).toEqual([5_000, 5_000, 5_000, 5_000])
+  // January paid early: the other months don't change.
+  expect(loanSchedule(loan(5_000), '2026-12-22').map((p) => p.amount)).toEqual([
+    5_000, 5_000, 5_000,
+  ])
+  // More than a month covers part of the next one.
+  expect(loanSchedule(loan(7_500), '2026-12-22').map((p) => p.amount)).toEqual([
+    2_500, 5_000, 5_000,
+  ])
+  // A month that went by unpaid stays, to show as late.
+  expect(loanSchedule(loan(0), '2027-02-10')[0]).toEqual({ day: '2027-01-01', amount: 5_000 })
 })

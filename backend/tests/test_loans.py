@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import TODAY, Api
+from .conftest import TODAY, Api, FakeClock
 
 
 def loan(api: Api, status: int = 201, **extra: Any) -> Any:
@@ -156,3 +156,21 @@ def test_an_account_used_by_a_loan_cannot_be_deleted(api: Api) -> None:
     wallet = api.account()
     loan(api, account_id=wallet)
     api.delete(f"/accounts/{wallet}", status=409)
+
+
+def test_a_plan_is_fixed_when_set_and_only_a_new_due_date_or_amount_resets_it(
+    api: Api, clock: FakeClock
+) -> None:
+    owed = loan(api, due_on="2027-12-31")
+    assert (owed["plan_from"], owed["plan_paid"]) == (TODAY, 0)
+    clock.advance(days=3)
+    pay(api, owed["id"], 10_000)
+    renamed = api.patch(
+        f"/loans/{owed['id']}", {"counterparty": "Hassan K", "due_on": "2027-12-31"}
+    )
+    assert (renamed["plan_from"], renamed["plan_paid"]) == (TODAY, 0)
+    later = api.patch(f"/loans/{owed['id']}", {"due_on": "2028-06-30"})
+    assert later["plan_from"] != TODAY
+    assert later["plan_paid"] == 10_000
+    undated = api.patch(f"/loans/{owed['id']}", {"due_on": None})
+    assert undated["plan_from"] is None

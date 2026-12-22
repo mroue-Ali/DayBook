@@ -2,14 +2,14 @@ import { useState } from 'react'
 import type { Loan } from '../api/types'
 import { relativeDay, monthName } from '../lib/dates'
 import { formatMoney } from '../lib/money'
-import { schedule } from '../lib/plan'
+import { loanSchedule } from '../lib/plan'
 import { Empty, Money } from './ui'
 
 /** Month by month: how much to pay on each chosen loan to clear it by its due date. */
 export function LoanPlan({ loans }: { loans: Loan[] }) {
   const planned = loans
     .filter((l) => l.direction === 'i_owe' && !l.settled && l.due_on)
-    .map((loan) => ({ loan, payments: schedule(loan.remaining, loan.due_on!) }))
+    .map((loan) => ({ loan, payments: loanSchedule(loan) }))
     .filter((p) => p.payments.length > 0)
   const [skipped, setSkipped] = useState<Set<number>>(new Set())
   const toggle = (id: number) =>
@@ -37,7 +37,8 @@ export function LoanPlan({ loans }: { loans: Loan[] }) {
       ) : (
         <>
           <p className="meta">
-            Pick the loans to plan. Each one is split evenly up to its due date.
+            Pick the loans to plan. Each one is split evenly up to its due date when its plan is
+            set.
           </p>
           <div className="plan-picks">
             {planned.map(({ loan, payments }) => (

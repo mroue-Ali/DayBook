@@ -229,6 +229,8 @@ class LoanOut(Out):
     amount: int
     started_on: date
     due_on: date | None
+    plan_from: date | None
+    plan_paid: int
     note: str | None
     account_name: str | None
     paid: int

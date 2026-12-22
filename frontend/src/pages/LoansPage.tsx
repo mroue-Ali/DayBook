@@ -6,13 +6,12 @@ import { Icon } from '../components/Icon'
 import { LoanDialog, PaymentDialog } from '../components/LoanDialogs'
 import { LoanPlan } from '../components/LoanPlan'
 import { Empty, ErrorText, Money, QueryState, Segmented } from '../components/ui'
-import { dueLabel, relativeDay } from '../lib/dates'
+import { dueLabel, midSentence, relativeDay } from '../lib/dates'
 import { LOAN_KINDS, MONEY_AREAS, labelOf } from '../lib/labels'
 import { formatMoney } from '../lib/money'
-import { monthlyPlan } from '../lib/plan'
+import { loanSchedule } from '../lib/plan'
 
-const planOf = (loan: Loan) =>
-  loan.due_on && !loan.settled ? monthlyPlan(loan.remaining, loan.due_on) : null
+const planOf = (loan: Loan) => (loan.settled ? [] : loanSchedule(loan))
 
 const FILTERS = [{ value: 'all', label: 'All' }, ...MONEY_AREAS] as const
 
@@ -47,11 +46,11 @@ function LoanCard({ loan, onOpen }: { loan: Loan; onOpen: (open: Open) => void }
       {loan.paid > 0 && !loan.settled && (
         <progress value={loan.paid} max={loan.amount} aria-label="Paid so far" />
       )}
-      {plan && (
+      {plan.length > 0 && (
         <p className="meta">
-          {plan.months === 1
-            ? `Pay ${formatMoney(plan.perMonth)} by the due date to cover it.`
-            : `Plan: ${formatMoney(plan.perMonth)} a month for ${plan.months} months covers it.`}
+          {plan.length === 1
+            ? `Pay ${formatMoney(plan[0].amount)} by the due date to cover it.`
+            : `Plan: next ${formatMoney(plan[0].amount)} ${midSentence(relativeDay(plan[0].day))}, ${plan.length} payments left.`}
         </p>
       )}
       {loan.note && <p dir="auto">{loan.note}</p>}
