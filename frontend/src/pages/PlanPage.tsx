@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useBills, useLoans, useSavings } from '../api/queries'
-import type { BillRepeat, MoneyArea } from '../api/types'
+import { useAccounts, useBills, useLoans, useSavings } from '../api/queries'
+import type { Bill, BillRepeat, MoneyArea } from '../api/types'
+import { PayBillDialog } from '../components/Bills'
 import { Icon } from '../components/Icon'
 import { Empty, Money, QueryState, Segmented } from '../components/ui'
 import { monthName, relativeDay, today } from '../lib/dates'
@@ -16,7 +17,16 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'saving', label: 'Savings' },
 ]
 
-type Item = { key: string; kind: Kind; name: string; day: string; amount: number; note?: string }
+type Item = {
+  key: string
+  kind: Kind
+  name: string
+  day: string
+  amount: number
+  note?: string
+  /** Set on the next unpaid one of a fixed payment, which can be paid now, even ahead. */
+  payable?: Bill
+}
 
 const MONTHS = 12
 
@@ -25,6 +35,8 @@ export function PlanPage() {
   const bills = useBills()
   const loans = useLoans()
   const savings = useSavings()
+  const accounts = useAccounts()
+  const [paying, setPaying] = useState<Bill | null>(null)
   const [area, setArea] = useState<MoneyArea>('personal')
   const [index, setIndex] = useState(0)
   const strip = useRef<HTMLDivElement>(null)
@@ -38,8 +50,8 @@ export function PlanPage() {
     }
   }, [index])
 
-  if (!bills.data || !loans.data || !savings.data) {
-    return <QueryState queries={[bills, loans, savings]} />
+  if (!bills.data || !loans.data || !savings.data || !accounts.data) {
+    return <QueryState queries={[bills, loans, savings, accounts]} />
   }
 
   // One list of items per month, for the next twelve months.
@@ -57,6 +69,7 @@ export function PlanPage() {
         name: d.bill.name,
         day: d.day,
         amount: d.amount,
+        payable: d.day === d.bill.due_on ? d.bill : undefined,
       })
     }
   })
@@ -174,6 +187,15 @@ export function PlanPage() {
                           </span>
                         </span>
                         <Money cents={x.amount} />
+                        {x.payable && (
+                          <button
+                            type="button"
+                            className="btn small"
+                            onClick={() => setPaying(x.payable!)}
+                          >
+                            Pay
+                          </button>
+                        )}
                       </li>
                     ))}
                 </ul>
@@ -206,6 +228,9 @@ export function PlanPage() {
           </section>
         </div>
       </div>
+      {paying && (
+        <PayBillDialog bill={paying} accounts={accounts.data} onClose={() => setPaying(null)} />
+      )}
     </>
   )
 }
