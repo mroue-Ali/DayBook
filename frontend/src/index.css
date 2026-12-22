@@ -979,6 +979,14 @@ input.amount {
   accent-color: var(--accent);
 }
 
+.overspend {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.92rem;
+}
+
 .error-text {
   flex-basis: 100%;
   color: var(--out);

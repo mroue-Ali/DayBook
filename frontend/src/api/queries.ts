@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { leftToSpend } from '../lib/spend'
 import { api } from './client'
 import type {
   Account,
@@ -39,6 +40,23 @@ export const useCategories = () => useGet<Category[]>('/categories')
 export const useLoans = () => useGet<Loan[]>('/loans')
 export const useBills = () => useGet<Bill[]>('/bills')
 export const useSavings = () => useGet<Saving[]>('/savings')
+/** What I can still spend this month. No `data` until everything it needs has loaded. */
+export function useLeftToSpend() {
+  const day = useToday()
+  const bills = useBills()
+  const loans = useLoans()
+  const savings = useSavings()
+  const data =
+    day.data && bills.data && loans.data && savings.data
+      ? leftToSpend(
+          day.data.personal.balance,
+          { bills: bills.data, loans: loans.data, savings: savings.data },
+          day.data.date,
+        )
+      : undefined
+  return { data, queries: [day, bills, loans, savings] }
+}
+
 export const useProjects = () => useGet<Project[]>('/projects')
 export const useSessions = (projectId: number, month: string) =>
   useGet<WorkSession[]>(`/projects/${projectId}/sessions?month=${month}`)

@@ -9,6 +9,8 @@
   height: 42px;
 }
 .masked .money { filter: blur(7px); user-select: none; }
+.left-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 6px 0 10px; }
+.left-value .big { font-size: 2.1rem; letter-spacing: -.045em; line-height: 1.2; }
 .balances {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

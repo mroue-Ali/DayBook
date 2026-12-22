@@ -53,3 +53,9 @@ export function shiftMonth(month: string, by: number): string {
   const [year, m] = month.split('-').map(Number)
   return toISO(new Date(year, m - 1 + by, 1)).slice(0, 7)
 }
+
+/** The days until the end of the month, counting `now` itself. */
+export function daysLeftInMonth(now = today()): number {
+  const [year, month, day] = now.split('-').map(Number)
+  return new Date(year, month, 0).getDate() - day + 1
+}

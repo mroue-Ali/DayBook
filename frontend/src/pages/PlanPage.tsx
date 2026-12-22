@@ -1,38 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAccounts, useBills, useCategories, useLoans, useSavings } from '../api/queries'
-import type { Bill, BillRepeat, Loan, MoneyArea, Saving } from '../api/types'
+import type { Bill, Loan, MoneyArea, Saving } from '../api/types'
 import { MoveDialog } from '../components/Savings'
 import { PaymentDialog } from '../components/LoanDialogs'
 import { PayBillDialog } from '../components/Bills'
 import { Icon } from '../components/Icon'
 import { Empty, Money, QueryState, Segmented } from '../components/ui'
 import { monthName, relativeDay, today } from '../lib/dates'
-import { monthsAhead, type Repeating } from '../lib/fixed'
+import { monthsAhead } from '../lib/fixed'
 import { MONEY_AREAS } from '../lib/labels'
-import { loanSchedule } from '../lib/plan'
+import { planItems, type PlanKind } from '../lib/plan'
 
-type Kind = 'payment' | 'loan' | 'saving'
-
-const KINDS: { kind: Kind; label: string }[] = [
+const KINDS: { kind: PlanKind; label: string }[] = [
   { kind: 'payment', label: 'Fixed payments' },
   { kind: 'loan', label: 'Loans' },
   { kind: 'saving', label: 'Savings' },
 ]
-
-type Item = {
-  key: string
-  kind: Kind
-  name: string
-  day: string
-  amount: number
-  note?: string
-  /** Set on the next unpaid one of a fixed payment, which can be paid now, even ahead. */
-  payable?: Bill
-  /** Set on the next planned payment of a loan I owe. */
-  loan?: Loan
-  /** Set on the next planned one of a saving. */
-  saving?: Saving
-}
 
 const MONTHS = 12
 
@@ -66,73 +49,12 @@ export function PlanPage() {
     return <QueryState queries={[bills, loans, savings, accounts, categories]} />
   }
 
-  // One list of items per month, for the next twelve months.
-  const byMonth: Item[][] = Array.from({ length: MONTHS }, () => [])
   const now = today()
-
-  monthsAhead(
-    bills.data.filter((b) => b.area === area),
+  const byMonth = planItems(
+    { bills: bills.data, loans: loans.data, savings: savings.data },
+    area,
     MONTHS,
-  ).forEach((m, i) => {
-    for (const d of m.dues) {
-      byMonth[i].push({
-        key: `p${d.bill.id}-${d.day}`,
-        kind: 'payment',
-        name: d.bill.name,
-        day: d.day,
-        amount: d.amount,
-        payable: d.day === d.bill.due_on ? d.bill : undefined,
-      })
-    }
-  })
-
-  const firstMonth = now.slice(0, 7)
-  for (const loan of loans.data) {
-    if (loan.area !== area || loan.direction !== 'i_owe' || loan.settled || !loan.due_on) continue
-    for (const [n, p] of loanSchedule(loan).entries()) {
-      const [y, m] = p.day.split('-').map(Number)
-      const [fy, fm] = firstMonth.split('-').map(Number)
-      // A month of the plan that went by unpaid shows on this month, as late.
-      const i = Math.max((y - fy) * 12 + (m - fm), 0)
-      if (i < MONTHS) {
-        byMonth[i].push({
-          key: `l${loan.id}-${p.day}`,
-          kind: 'loan',
-          name: loan.counterparty,
-          day: p.day,
-          amount: p.amount,
-          note: `Pays off by ${relativeDay(loan.due_on)}`,
-          loan: n === 0 ? loan : undefined,
-        })
-      }
-    }
-  }
-
-  // Savings are personal money only.
-  if (area === 'personal') {
-    const plans: Repeating[] = savings.data
-      .filter((s) => s.repeat !== 'none' && s.plan_amount && s.due_on)
-      .map((s) => ({
-        id: s.id,
-        name: s.name,
-        amount: s.plan_amount!,
-        repeat: s.repeat as BillRepeat,
-        due_on: s.due_on!,
-      }))
-    monthsAhead(plans, MONTHS).forEach((m, i) => {
-      for (const d of m.dues) {
-        byMonth[i].push({
-          key: `s${d.bill.id}-${d.day}`,
-          saving: savings.data.find((s) => s.id === d.bill.id && s.due_on === d.day),
-          kind: 'saving',
-          name: d.bill.name,
-          day: d.day,
-          amount: d.amount,
-        })
-      }
-    })
-  }
-
+  )
   const totals = byMonth.map((items) => items.reduce((s, x) => s + x.amount, 0))
   const items = [...byMonth[index]].sort(
     (a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind),

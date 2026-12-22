@@ -1,5 +1,6 @@
-import type { Loan } from '../api/types'
-import { today } from './dates'
+import type { Bill, BillRepeat, Loan, MoneyArea, Saving } from '../api/types'
+import { relativeDay, today } from './dates'
+import { monthsAhead, type Repeating } from './fixed'
 
 export type MonthlyPlan = { months: number; perMonth: number }
 
@@ -65,4 +66,102 @@ export function loanSchedule(loan: Planned, now = today()): Payment[] {
     if (m.amount > part) left.push({ day: m.day, amount: m.amount - part })
   }
   return left
+}
+
+export type PlanKind = 'payment' | 'loan' | 'saving'
+
+export type PlanItem = {
+  key: string
+  kind: PlanKind
+  name: string
+  day: string
+  amount: number
+  note?: string
+  /** Set on the next unpaid one of a fixed payment, which can be paid now, even ahead. */
+  payable?: Bill
+  /** Set on the next planned payment of a loan I owe. */
+  loan?: Loan
+  /** Set on the next planned one of a saving. */
+  saving?: Saving
+}
+
+export type PlanData = { bills: Bill[]; loans: Loan[]; savings: Saving[] }
+
+/**
+ * Everything I'm meant to pay or put away, one list per month, starting with this one.
+ * Late ones are in this month.
+ */
+export function planItems(
+  { bills, loans, savings }: PlanData,
+  area: MoneyArea,
+  count: number,
+  now = today(),
+): PlanItem[][] {
+  const byMonth: PlanItem[][] = Array.from({ length: count }, () => [])
+
+  monthsAhead(
+    bills.filter((b) => b.area === area),
+    count,
+    false,
+    now,
+  ).forEach((m, i) => {
+    for (const d of m.dues) {
+      byMonth[i].push({
+        key: `p${d.bill.id}-${d.day}`,
+        kind: 'payment',
+        name: d.bill.name,
+        day: d.day,
+        amount: d.amount,
+        payable: d.day === d.bill.due_on ? d.bill : undefined,
+      })
+    }
+  })
+
+  const firstMonth = now.slice(0, 7)
+  for (const loan of loans) {
+    if (loan.area !== area || loan.direction !== 'i_owe' || loan.settled || !loan.due_on) continue
+    for (const [n, p] of loanSchedule(loan, now).entries()) {
+      const [y, m] = p.day.split('-').map(Number)
+      const [fy, fm] = firstMonth.split('-').map(Number)
+      // A month of the plan that went by unpaid shows on this month, as late.
+      const i = Math.max((y - fy) * 12 + (m - fm), 0)
+      if (i < count) {
+        byMonth[i].push({
+          key: `l${loan.id}-${p.day}`,
+          kind: 'loan',
+          name: loan.counterparty,
+          day: p.day,
+          amount: p.amount,
+          note: `Pays off by ${relativeDay(loan.due_on, now)}`,
+          loan: n === 0 ? loan : undefined,
+        })
+      }
+    }
+  }
+
+  // Savings are personal money only.
+  if (area === 'personal') {
+    const plans: Repeating[] = savings
+      .filter((s) => s.repeat !== 'none' && s.plan_amount && s.due_on)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        amount: s.plan_amount!,
+        repeat: s.repeat as BillRepeat,
+        due_on: s.due_on!,
+      }))
+    monthsAhead(plans, count, false, now).forEach((m, i) => {
+      for (const d of m.dues) {
+        byMonth[i].push({
+          key: `s${d.bill.id}-${d.day}`,
+          saving: savings.find((s) => s.id === d.bill.id && s.due_on === d.day),
+          kind: 'saving',
+          name: d.bill.name,
+          day: d.day,
+          amount: d.amount,
+        })
+      }
+    })
+  }
+  return byMonth
 }

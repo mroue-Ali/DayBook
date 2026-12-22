@@ -17,6 +17,7 @@ import { EntryDialog } from '../components/EntryDialog'
 import { HabitChecklist } from '../components/Habits'
 import { Icon, type IconName } from '../components/Icon'
 import { DueCards, DoneCards } from '../components/DueCards'
+import { LeftToSpend } from '../components/LeftToSpend'
 import { DoneList, QuickAdd, TaskList } from '../components/Tasks'
 import { Upcoming } from '../components/Upcoming'
 import { ErrorText, Money, QueryState } from '../components/ui'
@@ -165,6 +166,7 @@ function Overview({ data }: { data: Today }) {
         </button>
       </header>
       <div className={`stack overview${hidden ? ' masked' : ''}`}>
+        <LeftToSpend month={month} />
         <div className="balances">
           <Balance area="personal" summary={data.personal} month={month} />
           <Balance area="business" summary={data.business} month={month} />

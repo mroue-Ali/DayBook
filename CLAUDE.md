@@ -31,6 +31,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
   `routers/loans.py`). Money put into a saving or taken back isn't either: it stays Ali's.
 - Entries made by a loan, a saving or a freelance payment change only through it
   (`Transaction.owner`). A fixed payment (`Bill`) records an ordinary expense instead.
+- Left to spend is the personal balance minus what the Plan has for this month. Both read
+  `planItems` in `frontend/src/lib/plan.ts`; never sum the plan anywhere else.
 - Freelance time is whole seconds. A session keeps the price it was worked at, and cents are
   rounded once per project (`earned` in `routers/projects.py`). Pending is computed.
 - Religious is habits (`routers/habits.py`), not tasks. Only today can be ticked and past days

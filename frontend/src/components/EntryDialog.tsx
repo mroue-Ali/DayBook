@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
-import { useSave } from '../api/queries'
+import { useLeftToSpend, useSave } from '../api/queries'
 import type {
   Account,
   Category,
@@ -12,7 +12,8 @@ import type {
 } from '../api/types'
 import { today } from '../lib/dates'
 import { MONEY_AREAS, labelOf } from '../lib/labels'
-import { parseMoney, toInput } from '../lib/money'
+import { formatMoney, parseMoney, toInput } from '../lib/money'
+import { leftAfter } from '../lib/spend'
 import { DeleteButton, Dialog, Field, Form, Segmented } from './ui'
 
 const KINDS = [
@@ -72,8 +73,16 @@ export function EntryDialog({
     (c) => c.area === entryArea && c.kind === kind && (!c.archived || c.id === entry?.category_id),
   )
 
+  const spend = useLeftToSpend()
+  const cents = parseMoney(amount)
+  // The account decides the area: an edited entry's account can be in either.
+  const personal = accounts.find((a) => a.id === accountId)?.area === 'personal'
+  const after =
+    spend.data && cents && kind === 'expense' && personal
+      ? leftAfter(spend.data.left, cents, entry)
+      : null
+
   const submit = () => {
-    const cents = parseMoney(amount)
     if (!cents) return setProblem('Type an amount, like 12.50')
     if (accountId === undefined) return setProblem('Add an account first')
     if (isTransfer && !destination) return setProblem('Add a second account to transfer to')
@@ -127,6 +136,11 @@ export function EntryDialog({
             onChange={(e) => setAmount(e.target.value)}
           />
         </Field>
+        {after !== null && (
+          <p className="overspend" role="status">
+            This leaves you {formatMoney(-after)} short of what’s still planned this month.
+          </p>
+        )}
         {!entry && chooseArea && (
           <Field label="Area">
             <select
