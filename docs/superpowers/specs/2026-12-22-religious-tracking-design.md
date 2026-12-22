@@ -12,6 +12,7 @@ was done after midnight. He asked to take ideas from similar apps.
 ## What Ali decided
 
 - He approved a clickable mockup of the pages below, including filling in yesterday.
+- After using it, he had the buttons for two prayers at once removed.
 
 ## Approaches
 
@@ -23,8 +24,7 @@ was done after midnight. He asked to take ideas from similar apps.
 
 ## How it works
 
-- **Today:** five big prayer buttons, and one button each for Dhuhr and Asr, and Maghrib and Isha,
-  prayed together. Then what is only for today, then the extras of the current part of the day.
+- **Today:** five big prayer buttons. Then what is only for today, then the extras of the current part of the day.
   The whole row can be tapped, and a tap shows at once.
 - **Week:** one row per daily act and one circle per day, for the last seven days. Under it,
   **Yesterday** can be filled in like today. Older days never change.

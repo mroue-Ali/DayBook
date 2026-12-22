@@ -853,23 +853,6 @@ input.amount {
   color: var(--in);
 }
 
-.together {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.together .btn {
-  min-height: 44px;
-}
-
-.together [aria-pressed='true'] {
-  border-color: var(--in-soft);
-  background: var(--in-soft);
-  color: var(--in);
-}
-
 .extras .segmented {
   display: flex;
   margin-bottom: 6px;

@@ -51,12 +51,6 @@ export const PRAYERS: { value: Prayer; label: string }[] = [
   { value: 'isha', label: 'Isha' },
 ]
 
-/** Often prayed one after the other. */
-export const TOGETHER: { label: string; prayers: Prayer[] }[] = [
-  { label: 'Dhuhr and Asr', prayers: ['dhuhr', 'asr'] },
-  { label: 'Maghrib and Isha', prayers: ['maghrib', 'isha'] },
-]
-
 /** The prayers, what is only for this day in the order of the day, and the other daily ones. */
 export function splitDay(habits: DayHabit[]) {
   const order = (h: DayHabit) => PARTS.findIndex((p) => p.value === h.part)
@@ -73,12 +67,12 @@ export function splitDay(habits: DayHabit[]) {
   }
 }
 
-export type Tick = { ids: number[]; day: string; done: boolean }
+export type Tick = { id: number; day: string; done: boolean }
 
-export const withTick = (days: HabitDay[], { ids, day, done }: Tick): HabitDay[] =>
+export const withTick = (days: HabitDay[], { id, day, done }: Tick): HabitDay[] =>
   days.map((d) =>
     d.day === day
-      ? { ...d, habits: d.habits.map((h) => (ids.includes(h.id) ? { ...h, done } : h)) }
+      ? { ...d, habits: d.habits.map((h) => (h.id === id ? { ...h, done } : h)) }
       : d,
   )
 

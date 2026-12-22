@@ -86,8 +86,8 @@ const on = (day: string, ...habits: DayHabit[]) => ({ day, hijri: null, events: 
 
 test('a tick changes only its day', () => {
   const days = [on('2026-12-21', row({})), on('2026-12-22', row({}), row({ id: 2 }), row({ id: 3 }))]
-  const after = withTick(days, { ids: [1, 2], day: '2026-12-22', done: true })
-  expect(after.map((d) => d.habits.map((h) => h.done))).toEqual([[false], [true, true, false]])
+  const after = withTick(days, { id: 2, day: '2026-12-22', done: true })
+  expect(after.map((d) => d.habits.map((h) => h.done))).toEqual([[false], [false, true, false]])
 })
 
 test('the week has a row for each daily act, also when it was changed on the way', () => {

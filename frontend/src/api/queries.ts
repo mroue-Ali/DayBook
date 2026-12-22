@@ -109,15 +109,14 @@ export function useSave<Input = void, Output = unknown>(save: (input: Input) => 
 const TICK = ['tick']
 const isHabits = (q: { queryKey: readonly unknown[] }) => String(q.queryKey[0]).startsWith('/habits')
 
-/** Ticks habits of a day. It shows at once; the requests go out one after the other. */
+/** Ticks a habit on a day. It shows at once; the requests go out one after the other. */
 export function useTick() {
   const client = useQueryClient()
   return useMutation({
     mutationKey: TICK,
     scope: { id: TICK[0] },
-    mutationFn: async ({ ids, day, done }: Tick) => {
-      for (const id of ids) await api(`/habits/${id}/ticks/${day}`, done ? 'PUT' : 'DELETE')
-    },
+    mutationFn: ({ id, day, done }: Tick) =>
+      api(`/habits/${id}/ticks/${day}`, done ? 'PUT' : 'DELETE'),
     onMutate: async (tick) => {
       await client.cancelQueries({ predicate: isHabits })
       for (const path of ['/habits/today', '/habits/week']) {

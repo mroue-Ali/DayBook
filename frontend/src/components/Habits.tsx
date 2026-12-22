@@ -8,7 +8,6 @@ import {
   EVERY_DAY,
   PARTS,
   PRAYERS,
-  TOGETHER,
   WEEKDAYS,
   doneOf,
   partAt,
@@ -42,7 +41,7 @@ function HabitRow({ habit, day }: { habit: DayHabit; day?: string }) {
           type="button"
           className="habit"
           aria-pressed={habit.done}
-          onClick={() => tick.mutate({ ids: [habit.id], day, done: !habit.done })}
+          onClick={() => tick.mutate({ id: habit.id, day, done: !habit.done })}
         >
           <span className="tick">
             <Icon name="check" size={16} />
@@ -67,17 +66,9 @@ function Rows({ habits, day }: { habits: DayHabit[]; day?: string }) {
   )
 }
 
-const allDone = (habits: DayHabit[]) => habits.every((h) => h.done)
-
-/** A big button for each prayer, and one for each two that are often prayed together. */
+/** A big button for each prayer. */
 function Prayers({ habits, day }: { habits: DayHabit[]; day: string }) {
   const tick = useTick()
-  const set = (chosen: DayHabit[]) =>
-    tick.mutate({ ids: chosen.map((h) => h.id), day, done: !allDone(chosen) })
-  const pairs = TOGETHER.map((pair) => ({
-    label: pair.label,
-    habits: habits.filter((h) => h.prayer && pair.prayers.includes(h.prayer)),
-  })).filter((pair) => pair.habits.length === 2)
   return (
     <>
       <div className="prayers" role="group" aria-label="Prayers">
@@ -86,7 +77,7 @@ function Prayers({ habits, day }: { habits: DayHabit[]; day: string }) {
             key={habit.id}
             type="button"
             aria-pressed={habit.done}
-            onClick={() => set([habit])}
+            onClick={() => tick.mutate({ id: habit.id, day, done: !habit.done })}
           >
             <span className="prayer-mark">
               <Icon name="check" size={22} />
@@ -95,21 +86,6 @@ function Prayers({ habits, day }: { habits: DayHabit[]; day: string }) {
           </button>
         ))}
       </div>
-      {pairs.length > 0 && (
-        <div className="together" role="group" aria-label="Prayed together">
-          {pairs.map((pair) => (
-            <button
-              key={pair.label}
-              type="button"
-              className="btn small"
-              aria-pressed={allDone(pair.habits)}
-              onClick={() => set(pair.habits)}
-            >
-              {pair.label}
-            </button>
-          ))}
-        </div>
-      )}
       <ErrorText message={tick.error?.message} />
     </>
   )
