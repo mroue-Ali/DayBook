@@ -16,9 +16,10 @@ const finance: Destination[] = [
   { to: '/loans', label: 'Loans', icon: 'loans' },
 ]
 const freelance: Destination = { to: '/freelance', label: 'Freelance', icon: 'briefcase' }
+const habits: Destination = { to: '/habits', label: 'Habits', icon: 'habits' }
 const diary: Destination = { to: '/diary', label: 'Diary', icon: 'diary' }
 const settings: Destination = { to: '/settings', label: 'Settings', icon: 'settings' }
-const more = [diary, ...finance, freelance, settings]
+const more = [habits, diary, ...finance, freelance, settings]
 
 function links(items: Destination[], onClick?: () => void) {
   return items.map(({ to, label, icon }) => (
@@ -43,7 +44,7 @@ export function Navigation({ username }: { username: string }) {
         <span className="nav-group">Finances</span>
         {links([money, plan, ...finance])}
         <span className="nav-group">Workspace</span>
-        {links([freelance, tasks, diary])}
+        {links([freelance, tasks, habits, diary])}
         <div className="nav-footer">
           {links([settings])}
           <Link to="/settings" className="profile">

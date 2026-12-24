@@ -6,7 +6,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
 `2026-12-17-religious-checklist-design.md` (habits), `2026-12-17-work-boards-design.md`,
 `2026-12-22-left-to-spend-design.md`, `2026-12-22-religious-day-design.md`,
-`2026-12-22-religious-tracking-design.md` and `2026-12-22-diary-design.md`.
+`2026-12-22-religious-tracking-design.md`, `2026-12-22-diary-design.md` and
+`2026-12-24-habits-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -42,6 +43,9 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
 - Religious is habits (`routers/habits.py`), not tasks. Only today and yesterday can be ticked
   and older days never change: changing a habit that has some ends its row and starts a new one. What was
   missed is computed, and is never called late.
+- Habits to gain or stop are `Aim` (`routers/aims.py`); "habit" in code means a religious act.
+  At most three are in Now. Where one is and its counts are computed from `started_on`, `kept_on`
+  and its marks, and only today and yesterday can be marked.
 - Work is cards on boards (`routers/work.py`), not tasks. A card belongs to exactly one freelance
   project or work list, and every project is a board. `done_on` is set exactly while a card is
   in Done. `Task` is personal only.

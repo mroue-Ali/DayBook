@@ -15,6 +15,7 @@ from pydantic import (
 
 from app.models import (
     AccountType,
+    AimKind,
     CategoryKind,
     DayPart,
     LoanDirection,
@@ -586,6 +587,46 @@ class DiarySearchIn(BaseModel):
 class DiaryFoundOut(Out):
     day: date
     snippet: str
+
+
+# --- habits to gain or stop ---------------------------------------------------------------
+
+
+class AimIn(BaseModel):
+    title: Title
+    kind: AimKind
+    plan: Note = ""
+
+
+class AimOrderIn(BaseModel):
+    ids: list[int]  # all of Later, in its new order
+
+
+class AimMarkIn(BaseModel):
+    note: Note = ""  # what set a slip off
+
+
+class SlipOut(Out):
+    day: date
+    note: str | None
+
+
+class AimOut(Out):
+    id: int
+    title: str
+    kind: AimKind
+    plan: str | None
+    state: Literal["now", "later", "kept"]
+    started_on: date | None
+    kept_on: date | None
+    today: bool  # marked: done for a gain, slipped for a stop
+    yesterday: bool
+    can_yesterday: bool
+    done: int  # a gain in Now: the days done of the last `of`
+    of: int
+    clean_days: int | None  # a stop in Now: the days since the last slip
+    ready: bool  # it has held long enough to be offered for Kept
+    slips: list[SlipOut]
 
 
 # --- work ----------------------------------------------------------------------------------

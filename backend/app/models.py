@@ -521,6 +521,43 @@ class HabitTick(Base):
     day: Mapped[date] = mapped_column(primary_key=True)
 
 
+class AimKind(StrEnum):
+    gain = "gain"
+    stop = "stop"
+
+
+class Aim(Base):
+    """A habit to gain or to stop (the Habits page; `Habit` is a religious act). It waits in
+    Later until it has a start, is in Now from then, and is Kept once it has that day too."""
+
+    __tablename__ = "aims"
+    __table_args__ = (
+        CheckConstraint("kept_on IS NULL OR started_on IS NOT NULL", name="kept_was_started"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[AimKind] = mapped_column(_choice(AimKind, "kind"))
+    # What he does and when: "After ___, I ___". Needed from the start on.
+    plan: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int]  # the order in Later; lower is first
+    started_on: Mapped[date | None]  # of this time round: the counts read nothing before it
+    kept_on: Mapped[date | None]
+    created_at: Mapped[datetime] = mapped_column(
+        SaDateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AimMark(Base):
+    """A day a habit to gain was done, or a habit to stop was slipped on."""
+
+    __tablename__ = "aim_marks"
+
+    aim_id: Mapped[int] = mapped_column(ForeignKey("aims.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    note: Mapped[str | None] = mapped_column(Text)  # what set a slip off
+
+
 class HijriShift(Base):
     """From this day on, the Hijri date is this many days off the calculated one."""
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import {
   useAccounts,
+  useAims,
   useCategories,
   useProjects,
   useSave,
@@ -14,6 +15,7 @@ import {
 import type { MoneyArea, Summary, Today, Transaction } from '../api/types'
 import { Activity } from '../components/Activity'
 import { EntryDialog } from '../components/EntryDialog'
+import { NowAims } from '../components/Aims'
 import { SpecialToday } from '../components/Habits'
 import { Icon, type IconName } from '../components/Icon'
 import { DueCards, DoneCards } from '../components/DueCards'
@@ -21,6 +23,7 @@ import { LeftToSpend } from '../components/LeftToSpend'
 import { DoneList, QuickAdd, TaskList } from '../components/Tasks'
 import { Upcoming } from '../components/Upcoming'
 import { ErrorText, Money, QueryState } from '../components/ui'
+import { lists } from '../lib/aims'
 import { longDay } from '../lib/dates'
 import { MONEY_AREAS, labelOf } from '../lib/labels'
 import { formatClock, worth } from '../lib/time'
@@ -130,6 +133,7 @@ function Overview({ data }: { data: Today }) {
   const categories = useCategories()
   const savings = useSavings()
   const work = useWork()
+  const habits = lists(useAims().data ?? []).now
   const entries = useTransactions(area, data.date.slice(0, 7))
   const doneToday = data.done_today.length + data.cards_done.length
   const ready = accounts.data && categories.data
@@ -238,6 +242,17 @@ function Overview({ data }: { data: Today }) {
               </div>
               <SpecialToday />
             </section>
+            {habits.length > 0 && (
+              <section className="card daily">
+                <div className="side-head">
+                  <h2>Habits</h2>
+                  <Link className="text-link" to="/habits">
+                    All habits <Icon name="arrow" size={16} />
+                  </Link>
+                </div>
+                <NowAims aims={habits} />
+              </section>
+            )}
             <section className="card daily">
               <div className="side-head">
                 <h2>

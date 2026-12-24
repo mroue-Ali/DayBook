@@ -1634,3 +1634,27 @@ body:has(dialog[open]) { overflow: hidden; }
   .field-row { grid-template-columns: minmax(0,1fr); }
   .money-totals .money { font-size: 1.07rem; }
 }
+
+/* Habits to gain or stop */
+.aim-stop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin: 8px 2px;
+  border-radius: 50%;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.aim .meta strong { font-weight: 600; }
+.aim .meta .link-btn { min-height: 24px; font-weight: 500; }
+.aim-note { flex-basis: 100%; margin: 4px 0 0; padding-inline: 8px; color: var(--muted); font-size: .92rem; }
+.card > .aim-note { margin-top: 12px; }
+.aim-actions { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: flex-start; gap: 2px 12px; padding-inline: 34px 0; }
+.aim-actions details { flex-basis: 100%; }
+.aim-slips { margin: 4px 0 8px; padding: 0; list-style: none; font-size: .92rem; }
+.aim-slips li { padding: 3px 0; overflow-wrap: anywhere; }
+.chip.gain { background: var(--in-soft); color: var(--in); }
+.chip.stop { background: var(--warn-soft); color: var(--warn); }
+.aim.done .task-title { color: inherit; text-decoration: none; }

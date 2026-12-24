@@ -17,6 +17,7 @@ from app.bootstrap import ensure_user
 from app.config import Settings
 from app.db import AppContext
 from app.routers import (
+    aims,
     auth,
     bills,
     diary,
@@ -87,7 +88,20 @@ def create_app(
     def healthz() -> dict[str, bool]:
         return {"ok": True}
 
-    for module in (auth, money, bills, savings, projects, loans, tasks, habits, diary, work, today):
+    for module in (
+        auth,
+        money,
+        bills,
+        savings,
+        projects,
+        loans,
+        tasks,
+        habits,
+        aims,
+        diary,
+        work,
+        today,
+    ):
         app.include_router(module.router)
 
     if settings.static_dir and Path(settings.static_dir, "index.html").is_file():

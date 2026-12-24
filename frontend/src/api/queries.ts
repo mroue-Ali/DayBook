@@ -4,6 +4,7 @@ import { leftToSpend } from '../lib/spend'
 import { api } from './client'
 import type {
   Account,
+  Aim,
   Bill,
   Board,
   BoardRef,
@@ -84,6 +85,8 @@ export const useHabitWeek = () => useGet<HabitDay[]>('/habits/week')
 export const useHabitMonth = (month: string) =>
   useGet<HabitMonth>(`/habits/days?month=${month}`)
 
+export const useAims = () => useGet<Aim[]>('/aims')
+
 export const useDiaryDay = (day: string) => useGet<DiaryDay>(`/diary/${day}`)
 export const useDiaryMonth = (month: string) => useGet<DiaryFound[]>(`/diary?month=${month}`)
 /** A POST, so what is searched for stays out of the access logs. */
@@ -130,3 +133,9 @@ export function useTick() {
         : undefined,
   })
 }
+
+type AimCall = { path: string; method?: 'POST' | 'PUT' | 'DELETE'; body?: object }
+
+/** One change to a habit to gain or stop: `send.mutate({ path: '/aims/3/start' })`. */
+export const useAimCall = () =>
+  useSave(({ path, method = 'POST', body }: AimCall) => api(path, method, body))

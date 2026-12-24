@@ -219,6 +219,32 @@ export type HabitDay = {
 
 export type HabitMonth = { today: string; days: HabitDay[] }
 
+export type AimKind = 'gain' | 'stop'
+
+/** A habit to gain or stop, on the Habits page. `Habit` is a religious act. */
+export type Aim = {
+  id: number
+  title: string
+  kind: AimKind
+  /** "After ___, I ___". */
+  plan: string | null
+  state: 'now' | 'later' | 'kept'
+  started_on: string | null
+  kept_on: string | null
+  /** Marked: done for a gain, slipped for a stop. */
+  today: boolean
+  yesterday: boolean
+  can_yesterday: boolean
+  /** A gain in Now: the days done of the last `of`. */
+  done: number
+  of: number
+  /** A stop in Now: the days since the last slip. */
+  clean_days: number | null
+  /** It has held long enough to be offered for Kept. */
+  ready: boolean
+  slips: { day: string; note: string | null }[]
+}
+
 /** What was written about a day. Version 0: nothing ever was. */
 export type DiaryDay = { day: string; text: string; version: number }
 
