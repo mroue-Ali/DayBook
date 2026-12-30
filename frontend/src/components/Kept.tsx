@@ -8,7 +8,7 @@ import { AmountField, Dialog, Form } from './ui'
 
 /** Set by hand how much is put aside for one item: to start with, to correct, or to take back. */
 export function KeptDialog({ item, onClose }: { item: PlanItem; onClose: () => void }) {
-  const [amount, setAmount] = useState(toInput(item.kept))
+  const [amount, setAmount] = useState(item.kept ? toInput(item.kept) : '')
   const [problem, setProblem] = useState<string | null>(null)
   const save = useSave((kept: number) => api(potPath(item)!, 'PUT', { kept }))
 
