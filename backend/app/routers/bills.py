@@ -10,7 +10,8 @@ from app.dates import next_occurrence
 from app.db import AppContext, get_context, get_db
 from app.ledger import bad_request, conflict, not_found, usable_account, usable_category
 from app.models import Bill, Category, CategoryKind, MoneyArea, Transaction, TransactionKind
-from app.schemas import BillIn, BillOut, BillPatch, BillPayIn, OccurrenceIn
+from app.pots import must_be_personal, set_pot
+from app.schemas import BillIn, BillOut, BillPatch, BillPayIn, KeptIn, OccurrenceIn
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/bills", tags=["bills"], dependencies=[Depends(require_user)])
@@ -84,6 +85,16 @@ def update_bill(bill_id: int, body: BillPatch, db: Session = Depends(get_db)) ->
     for key, value in changes.items():
         setattr(bill, key, value)
     bill.note = bill.note or None
+    set_pot(bill, bill.kept)
+    return _saved(db, bill)
+
+
+@router.put("/{bill_id}/kept")
+def keep_for_bill(bill_id: int, body: KeptIn, db: Session = Depends(get_db)) -> BillOut:
+    """Set by hand what is put aside for the next one."""
+    bill = _locked(db, bill_id)
+    must_be_personal(bill)
+    set_pot(bill, body.kept)
     return _saved(db, bill)
 
 
@@ -118,6 +129,7 @@ def pay_bill(
             note=bill.name,
         )
     )
+    bill.kept = 0
     _move_on(bill)
     return _saved(db, bill)
 

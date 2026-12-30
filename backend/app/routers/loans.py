@@ -23,7 +23,8 @@ from app.models import (
     Transaction,
     TransactionKind,
 )
-from app.schemas import LoanIn, LoanOut, LoanPatch, LoanPaymentIn, LoanPaymentOut
+from app.pots import must_be_personal, set_pot, spend
+from app.schemas import KeptIn, LoanIn, LoanOut, LoanPatch, LoanPaymentIn, LoanPaymentOut
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/loans", tags=["loans"], dependencies=[Depends(require_user)])
@@ -82,6 +83,7 @@ def loans_out(db: Session, loans: Iterable[Loan]) -> list[LoanOut]:
                 due_on=loan.due_on,
                 plan_from=loan.plan_from,
                 plan_paid=loan.plan_paid,
+                kept=loan.kept,
                 note=loan.note,
                 account_name=opening.get(loan.id),
                 paid=paid,
@@ -174,6 +176,16 @@ def update_loan(
     if opening is not None:
         opening.amount = loan.amount
         opening.occurred_on = loan.started_on
+    set_pot(loan, loan.kept)
+    return _saved(db, loan)
+
+
+@router.put("/{loan_id}/kept")
+def keep_for_loan(loan_id: int, body: KeptIn, db: Session = Depends(get_db)) -> LoanOut:
+    """Set by hand what is put aside for its next payment."""
+    loan = _locked(db, loan_id)
+    must_be_personal(loan)
+    set_pot(loan, body.kept)
     return _saved(db, loan)
 
 
@@ -202,7 +214,8 @@ def add_payment(loan_id: int, body: LoanPaymentIn, db: Session = Depends(get_db)
         usable_category(db, body.category_id, area=loan.area, kind=CategoryKind(kind.value))
 
     payment = LoanPayment(loan_id=loan.id, amount=body.amount, paid_on=body.paid_on)
-    db.add(payment)
+    loan.payments.append(payment)
+    spend(loan, body.amount)
     if body.account_id is not None:
         db.flush()
         db.add(

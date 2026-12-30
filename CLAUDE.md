@@ -6,8 +6,8 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
 `2026-12-07-everyday-money-design.md` (fixed payments, savings, freelance), then
 `2026-12-17-religious-checklist-design.md` (habits), `2026-12-17-work-boards-design.md`,
 `2026-12-22-left-to-spend-design.md`, `2026-12-22-religious-day-design.md`,
-`2026-12-22-religious-tracking-design.md`, `2026-12-22-diary-design.md` and
-`2026-12-24-habits-design.md`.
+`2026-12-22-religious-tracking-design.md`, `2026-12-22-diary-design.md`,
+`2026-12-24-habits-design.md` and `2026-12-30-plan-and-kept-money-design.md`.
 
 ## Layout
 - `backend/app/`: FastAPI, sync SQLAlchemy 2, Alembic (`migrations/`, applied on start), uv.
@@ -34,8 +34,14 @@ what comes next are in `docs/superpowers/specs/`: `2026-12-03-web-restructure-de
   `routers/loans.py`). Money put into a saving or taken back isn't either: it stays Ali's.
 - Entries made by a loan, a saving or a freelance payment change only through it
   (`Transaction.owner`). A fixed payment (`Bill`) records an ordinary expense instead.
-- Left to spend is the personal balance minus what the Plan has for this month. Both read
-  `planItems` in `frontend/src/lib/plan.ts`; never sum the plan anywhere else.
+- Left to spend is the personal balance, minus what is kept, minus what the Plan has before the
+  next expected income that isn't kept yet (`leftToSpend` in `frontend/src/lib/spend.ts`). It and
+  the Plan read `planItems` in `frontend/src/lib/plan.ts`; never list the plan anywhere else.
+- Kept money is declared, not computed: `kept` on a bill, a loan or a saving is what is put
+  aside for its next one, personal only, never more than that one needs (`app/pots.py`). The
+  money stays in the account. What to keep from a salary is computed in `lib/keep.ts`.
+- An expected income (`Income`, `routers/incomes.py`) records an ordinary income entry when it is
+  received, as a `Bill` records an expense. It is never counted before it arrives.
 - Freelance time is whole seconds. A session keeps the price it was worked at, and cents are
   rounded once per project (`earned` in `routers/projects.py`). Pending is computed.
 - Hijri dates come from `app/hijri.py` only; the frontend shows what the API sends. A moved date

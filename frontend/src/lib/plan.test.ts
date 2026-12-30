@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { loanSchedule, monthlyPlan, paymentsLeft, schedule } from './plan'
+import { loanSchedule, monthlyPlan, paymentsLeft, planItems, schedule } from './plan'
 
 test('paymentsLeft counts payment days up to the due date', () => {
   expect(paymentsLeft('2027-06-10', '2026-12-10')).toBe(7)
@@ -51,4 +51,21 @@ test('loanSchedule keeps the plan made when it was set, paying months in order',
   ])
   // A month that went by unpaid stays, to show as late.
   expect(loanSchedule(loan(0), '2027-02-10')[0]).toEqual({ day: '2027-01-01', amount: 5_000 })
+})
+
+test('only the next one of a fixed payment carries its pot, never more than it costs', () => {
+  const bill = {
+    id: 1,
+    area: 'personal' as const,
+    name: 'Phone',
+    amount: 1_000,
+    repeat: 'monthly' as const,
+    due_on: '2026-12-26',
+    kept: 1_500,
+    account_id: null,
+    category_id: null,
+    note: null,
+  }
+  const months = planItems({ bills: [bill], loans: [], savings: [] }, 'personal', 2, '2026-12-22')
+  expect(months.map((items) => items.map((x) => x.kept))).toEqual([[1_000], [0]])
 })

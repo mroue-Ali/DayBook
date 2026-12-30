@@ -6,6 +6,7 @@ const bill = (id: number, amount: number, repeat: BillRepeat, due_on: string): B
   id,
   area: 'personal',
   name: `b${id}`,
+  kept: 0,
   amount,
   repeat,
   due_on,

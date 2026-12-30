@@ -11,7 +11,6 @@ import { FreelancePage } from './pages/FreelancePage'
 import { LoansPage } from './pages/LoansPage'
 import { LoginPage } from './pages/LoginPage'
 import { MoneyPage } from './pages/MoneyPage'
-import { PaymentsPage } from './pages/PaymentsPage'
 import { PlanPage } from './pages/PlanPage'
 import { SavingsPage } from './pages/SavingsPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -37,7 +36,7 @@ export default function App() {
           <Route path="/money" element={<Navigate to="/money/personal" replace />} />
           <Route path="/money/:area" element={<MoneyPage />} />
           <Route path="/plan" element={<PlanPage />} />
-          <Route path="/payments" element={<PaymentsPage />} />
+          <Route path="/payments" element={<Navigate to="/plan" replace />} />
           <Route path="/savings" element={<SavingsPage />} />
           <Route path="/loans" element={<LoansPage />} />
           <Route path="/freelance" element={<FreelancePage />} />

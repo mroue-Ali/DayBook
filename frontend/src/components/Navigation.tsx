@@ -11,7 +11,6 @@ const money: Destination = { to: '/money', label: 'Money', icon: 'money' }
 const plan: Destination = { to: '/plan', label: 'Plan', icon: 'plan' }
 const tasks: Destination = { to: '/todos', label: 'Tasks', icon: 'todos' }
 const finance: Destination[] = [
-  { to: '/payments', label: 'Payments', icon: 'repeat' },
   { to: '/savings', label: 'Savings', icon: 'pig' },
   { to: '/loans', label: 'Loans', icon: 'loans' },
 ]

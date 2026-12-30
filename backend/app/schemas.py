@@ -234,6 +234,7 @@ class LoanOut(Out):
     due_on: date | None
     plan_from: date | None
     plan_paid: int
+    kept: int
     note: str | None
     account_name: str | None
     paid: int
@@ -293,6 +294,76 @@ class BillPayIn(OccurrenceIn):
 class BillOut(Out):
     id: int
     area: MoneyArea
+    name: str
+    amount: int
+    repeat: Repeat
+    due_on: date
+    kept: int
+    account_id: int | None
+    category_id: int | None
+    note: str | None
+
+
+class KeptIn(BaseModel):
+    """What is put aside for the next one, set by hand."""
+
+    kept: Annotated[int, Field(strict=True, ge=0, le=MAX_CENTS)]
+
+
+# --- expected income -----------------------------------------------------------------------
+
+
+class IncomeIn(BaseModel):
+    name: Counterparty
+    amount: Amount
+    repeat: Repeat
+    due_on: Day  # the next one
+    account_id: int | None = None
+    category_id: int | None = None
+    note: Note | None = None
+
+    _repeats = field_validator("repeat")(_must_repeat)
+
+
+class IncomePatch(Patch):
+    nullable = frozenset({"account_id", "category_id", "note"})
+
+    name: Counterparty | None = None
+    amount: Amount | None = None
+    repeat: Repeat | None = None
+    due_on: Day | None = None
+    account_id: int | None = None
+    category_id: int | None = None
+    note: Note | None = None
+
+    _repeats = field_validator("repeat")(_must_repeat)
+
+
+class KeepIn(BaseModel):
+    """Part of a salary put aside for one payment, loan or saving."""
+
+    bill_id: int | None = None
+    loan_id: int | None = None
+    saving_id: int | None = None
+    amount: Amount
+
+    @model_validator(mode="after")
+    def _one_target(self) -> Self:
+        if sum(x is not None for x in (self.bill_id, self.loan_id, self.saving_id)) != 1:
+            raise ValueError("A keep is for exactly one payment, loan or saving")
+        return self
+
+
+class IncomeReceivedIn(OccurrenceIn):
+    # Left empty, these come from the expected income itself and from today.
+    amount: Amount | None = None
+    received_on: Day | None = None
+    account_id: int | None = None
+    keeps: Annotated[list[KeepIn], Field(max_length=500)] = []
+
+
+class IncomeOut(Out):
+    id: int
     name: str
     amount: int
     repeat: Repeat
@@ -365,6 +436,7 @@ class SavingOut(Out):
     plan_amount: int | None
     repeat: Repeat
     due_on: date | None
+    kept: int
     note: str | None
     locked: bool
     hidden: bool

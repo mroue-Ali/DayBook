@@ -28,6 +28,21 @@ export type Repeating = Pick<Bill, 'id' | 'name' | 'amount' | 'repeat' | 'due_on
 
 export type Due<T extends Repeating = Bill> = { bill: T; day: string; amount: number }
 
+/** Every day it comes back, from its next one up to and including `end`. */
+export function occurrences(bill: Repeating, end: string): string[] {
+  const monthDay = Number(bill.due_on.slice(8))
+  const days: string[] = []
+  let day = bill.due_on
+  for (let step = 1; day <= end; step++) {
+    days.push(day)
+    day =
+      bill.repeat === 'monthly' || bill.repeat === 'yearly'
+        ? nextDay(bill.due_on, bill.repeat, monthDay, step)
+        : nextDay(day, bill.repeat, monthDay, step)
+  }
+  return days
+}
+
 /**
  * Every payment due in `count` months starting with this one. A late one shows in this
  * month. With `spread`, a yearly payment counts as a twelfth in every month instead.
@@ -52,15 +67,9 @@ export function monthsAhead<T extends Repeating = Bill>(
       }
       continue
     }
-    const monthDay = Number(bill.due_on.slice(8))
-    let day = bill.due_on
-    for (let step = 1; day.slice(0, 7) <= end; step++) {
+    for (const day of occurrences(bill, `${end}-31`)) {
       const month = day.slice(0, 7) < months[0] ? months[0] : day.slice(0, 7)
       byMonth.get(month)!.push({ bill, day, amount: bill.amount })
-      day =
-        bill.repeat === 'monthly' || bill.repeat === 'yearly'
-          ? nextDay(bill.due_on, bill.repeat, monthDay, step)
-          : nextDay(day, bill.repeat, monthDay, step)
     }
   }
   return months.map((month) => {
