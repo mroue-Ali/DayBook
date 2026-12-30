@@ -153,8 +153,9 @@ Ali picked A.
 - While a salary is late, what is due today counts in Left to spend.
 - A salary that was never marked counts once in this month's expected income, not once for
   every week missed.
-- A changed total to keep goes to the soonest first, each up to its share, then anything more
-  to the soonest again, each up to what it is missing.
+- Ali asked to say for each one whether he kept it: the I got paid dialog has a tick per line
+  instead of one total to change. What is left unticked is asked for again next time.
+- Plan shows, at the top, what is in his accounts, what is kept, and what is really free.
 
 ## Not in this version
 

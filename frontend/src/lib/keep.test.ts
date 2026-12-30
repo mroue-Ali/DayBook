@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Bill, Income, Loan, Saving } from '../api/types'
-import { expectedByMonth, fill, keptTotal, nextPay, shares } from './keep'
+import { expectedByMonth, keptTotal, nextPay, shares } from './keep'
 
 const NOW = '2026-12-30'
 
@@ -137,21 +137,6 @@ test('two incomes each keep their part, by how much they bring', () => {
   expect(shares(data, [salary, monthly], salary, NOW)[0].amount).toBe(2_500)
   // From the 10th two salaries are left: 2 x 250 + 1000 = 1500.
   expect(shares(data, [salary, monthly], monthly, NOW)[0].amount).toBe(13_334)
-})
-
-test('a changed total fills the soonest first', () => {
-  const result = shares(
-    { bills: [bill({})], loans: [loan({})], savings: [saving({})] },
-    [income()],
-    income(),
-    NOW,
-  )
-  expect(fill(result, 13_334)).toEqual([3_334, 5_000, 5_000])
-  expect(fill(result, 5_000)).toEqual([3_334, 1_666, 0])
-  expect(fill(result, 0)).toEqual([0, 0, 0])
-  // More than asked tops up the soonest, up to what it is missing.
-  expect(fill(result, 23_334)).toEqual([10_000, 8_334, 5_000])
-  expect(fill(result, 9_999_999)).toEqual([10_000, 20_000, 20_000])
 })
 
 test('keptTotal is every personal pot', () => {

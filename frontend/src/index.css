@@ -1711,3 +1711,18 @@ button.kept.full {
 .plan-months .late {
   color: var(--out);
 }
+
+.stat-row.have {
+  margin-bottom: 16px;
+}
+
+.keep-line {
+  cursor: pointer;
+}
+
+.keep-line input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}

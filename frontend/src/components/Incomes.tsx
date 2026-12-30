@@ -4,9 +4,9 @@ import { useSave } from '../api/queries'
 import type { Account, BillRepeat, Category, Income } from '../api/types'
 import { dueLabel, longDay, relativeDay, shortDay, today } from '../lib/dates'
 import { idOrNull } from '../lib/ids'
-import { fill, shares, type Share } from '../lib/keep'
+import { shares, type Share } from '../lib/keep'
 import { BILL_REPEATS, labelOf } from '../lib/labels'
-import { formatMoney, parseMoney, toInput } from '../lib/money'
+import { parseMoney, toInput } from '../lib/money'
 import type { PlanData } from '../lib/plan'
 import { Icon } from './Icon'
 import { AmountField, DeleteButton, Dialog, Field, Form, IdOptions, Money } from './ui'
@@ -139,19 +139,23 @@ export function IncomeDialog({
 const partLabel = (share: Share) =>
   share.parts <= 1 ? 'all that is missing' : `1 of ${share.parts}`
 
-/** What one salary keeps, line by line. `given` replaces the asked amounts when it was changed. */
-function ShareRows({ asked, given }: { asked: Share[]; given?: number[] }) {
+const shareText = (share: Share) => (
+  <span className="entry-text">
+    <span dir="auto">{share.item.name}</span>
+    <span className="meta">
+      due {relativeDay(share.item.day)} · {partLabel(share)}
+    </span>
+  </span>
+)
+
+/** What one salary keeps, line by line. */
+function ShareRows({ asked }: { asked: Share[] }) {
   return (
     <ul className="rows shares">
-      {asked.map((share, i) => (
+      {asked.map((share) => (
         <li key={share.item.key} className="entry">
-          <span className="entry-text">
-            <span dir="auto">{share.item.name}</span>
-            <span className="meta">
-              due {relativeDay(share.item.day)} · {partLabel(share)}
-            </span>
-          </span>
-          <Money cents={given ? given[i] : share.amount} />
+          {shareText(share)}
+          <Money cents={share.amount} />
         </li>
       ))}
     </ul>
@@ -160,7 +164,10 @@ function ShareRows({ asked, given }: { asked: Share[]; given?: number[] }) {
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
 
-/** I got paid: records the income, and puts aside what is kept from it, in one go. */
+/**
+ * I got paid: records the income, and puts aside what is kept from it, in one go. Each
+ * line is ticked or not: only the ticked ones are kept.
+ */
 export function ReceivedDialog({
   income,
   asked,
@@ -177,27 +184,32 @@ export function ReceivedDialog({
   const [amount, setAmount] = useState(toInput(income.amount))
   const [accountId, setAccountId] = useState(usual?.id)
   const [receivedOn, setReceivedOn] = useState(today())
-  const [keep, setKeep] = useState(toInput(sum(asked.map((s) => s.amount))))
+  // The lines I'm not keeping this time, by the item's key.
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set())
   const [problem, setProblem] = useState<string | null>(null)
 
   const received = useSave((body: object) => api(`/incomes/${income.id}/received`, 'POST', body))
-  const given = fill(asked, parseMoney(keep) ?? 0)
+  const kept = asked.filter((share) => !off.has(share.item.key))
+  const keeping = sum(kept.map((share) => share.amount))
+  const free = (parseMoney(amount) ?? 0) - keeping
+
+  const toggle = (key: string) => {
+    const next = new Set(off)
+    if (!next.delete(key)) next.add(key)
+    setOff(next)
+  }
 
   const submit = () => {
     const cents = parseMoney(amount)
-    const keepCents = parseMoney(keep)
     if (!cents) return setProblem('Type the amount you were paid, like 250')
-    if (keepCents === null) return setProblem('Type how much to keep, or 0 for nothing')
     if (accountId === undefined) return setProblem('Add a personal account first')
     setProblem(null)
-    const keeps = asked
-      .map(({ item }, i) => ({
-        bill_id: item.payable?.id,
-        loan_id: item.loan?.id,
-        saving_id: item.saving?.id,
-        amount: given[i],
-      }))
-      .filter((k) => k.amount > 0)
+    const keeps = kept.map(({ item, amount }) => ({
+      bill_id: item.payable?.id,
+      loan_id: item.loan?.id,
+      saving_id: item.saving?.id,
+      amount,
+    }))
     received.mutate(
       {
         due_on: income.due_on,
@@ -210,7 +222,6 @@ export function ReceivedDialog({
     )
   }
 
-  const room = sum(asked.map((s) => s.missing))
   return (
     <Dialog title={`Paid: ${income.name}`} onClose={onClose}>
       <Form
@@ -241,18 +252,39 @@ export function ReceivedDialog({
         </div>
         {asked.length > 0 && (
           <>
-            <AmountField
-              label="Keep from it ($)"
-              value={keep}
-              onChange={setKeep}
-              hint="It stays in your account, but stops counting as left to spend. Less than asked fills the soonest first."
-            />
-            <ShareRows asked={asked} given={given} />
-            {(parseMoney(keep) ?? 0) > room && (
-              <p className="hint">
-                Everything planned needs only {formatMoney(room)}, so that is what is kept.
-              </p>
-            )}
+            <p className="hint">
+              Tick what you keep from it. Kept money stays in your account, but stops counting as
+              left to spend. What you leave unticked is asked for again next time.
+            </p>
+            <ul className="rows shares">
+              {asked.map((share) => (
+                <li key={share.item.key}>
+                  <label className="entry keep-line">
+                    <input
+                      type="checkbox"
+                      checked={!off.has(share.item.key)}
+                      onChange={() => toggle(share.item.key)}
+                    />
+                    {shareText(share)}
+                    <Money cents={share.amount} />
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="entry">
+              <strong className="entry-text">Kept from it</strong>
+              <strong>
+                <Money cents={keeping} />
+              </strong>
+            </div>
+            <div className="entry">
+              <strong className="entry-text">
+                {free >= 0 ? 'Free from this salary' : 'More than this salary by'}
+              </strong>
+              <strong className={free >= 0 ? '' : 'late'}>
+                <Money cents={Math.abs(free)} />
+              </strong>
+            </div>
           </>
         )}
       </Form>
