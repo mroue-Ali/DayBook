@@ -79,6 +79,8 @@ export type Loan = {
   /** The day its plan was set, and what was already paid then. */
   plan_from: string | null
   plan_paid: number
+  /** Put aside for its next payment. */
+  kept: number
   note: string | null
   account_name: string | null
   paid: number
@@ -91,6 +93,20 @@ export type Loan = {
 export type Bill = {
   id: number
   area: MoneyArea
+  name: string
+  amount: number
+  repeat: BillRepeat
+  due_on: string
+  /** Put aside for the next one. */
+  kept: number
+  account_id: number | null
+  category_id: number | null
+  note: string | null
+}
+
+/** Money expected on a schedule, like a salary every Friday. Personal only. */
+export type Income = {
+  id: number
   name: string
   amount: number
   repeat: BillRepeat
@@ -115,6 +131,8 @@ export type Saving = {
   plan_amount: number | null
   repeat: Repeat
   due_on: string | null
+  /** Put aside for the plan's next one. */
+  kept: number
   note: string | null
   /** Money only goes in. */
   locked: boolean

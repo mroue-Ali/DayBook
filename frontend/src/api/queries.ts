@@ -16,6 +16,7 @@ import type {
   Habit,
   HabitDay,
   HabitMonth,
+  Income,
   Loan,
   MoneyArea,
   Project,
@@ -44,21 +45,24 @@ export const useCategories = () => useGet<Category[]>('/categories')
 export const useLoans = () => useGet<Loan[]>('/loans')
 export const useBills = () => useGet<Bill[]>('/bills')
 export const useSavings = () => useGet<Saving[]>('/savings')
-/** What I can still spend this month. No `data` until everything it needs has loaded. */
+export const useIncomes = () => useGet<Income[]>('/incomes')
+/** What I can still spend until the next salary. No `data` until everything it needs has loaded. */
 export function useLeftToSpend() {
   const day = useToday()
   const bills = useBills()
   const loans = useLoans()
   const savings = useSavings()
+  const incomes = useIncomes()
   const data =
-    day.data && bills.data && loans.data && savings.data
+    day.data && bills.data && loans.data && savings.data && incomes.data
       ? leftToSpend(
           day.data.personal.balance,
           { bills: bills.data, loans: loans.data, savings: savings.data },
+          incomes.data,
           day.data.date,
         )
       : undefined
-  return { data, queries: [day, bills, loans, savings] }
+  return { data, queries: [day, bills, loans, savings, incomes] }
 }
 
 export const useProjects = () => useGet<Project[]>('/projects')

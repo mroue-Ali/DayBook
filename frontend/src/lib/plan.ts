@@ -70,12 +70,17 @@ export function loanSchedule(loan: Planned, now = today()): Payment[] {
 
 export type PlanKind = 'payment' | 'loan' | 'saving'
 
+/** A year and the rest of this month, so a yearly payment is always in sight. */
+export const PLAN_MONTHS = 13
+
 export type PlanItem = {
   key: string
   kind: PlanKind
   name: string
   day: string
   amount: number
+  /** What is put aside for it. Only the next one of a payment, loan or saving has a pot. */
+  kept: number
   note?: string
   /** Set on the next unpaid one of a fixed payment, which can be paid now, even ahead. */
   payable?: Bill
@@ -112,6 +117,7 @@ export function planItems(
         name: d.bill.name,
         day: d.day,
         amount: d.amount,
+        kept: d.day === d.bill.due_on ? Math.min(d.bill.kept, d.amount) : 0,
         payable: d.day === d.bill.due_on ? d.bill : undefined,
       })
     }
@@ -132,6 +138,7 @@ export function planItems(
           name: loan.counterparty,
           day: p.day,
           amount: p.amount,
+          kept: n === 0 ? Math.min(loan.kept, p.amount) : 0,
           note: `Pays off by ${relativeDay(loan.due_on, now)}`,
           loan: n === 0 ? loan : undefined,
         })
@@ -152,9 +159,11 @@ export function planItems(
       }))
     monthsAhead(plans, count, false, now).forEach((m, i) => {
       for (const d of m.dues) {
+        const saving = savings.find((s) => s.id === d.bill.id && s.due_on === d.day)
         byMonth[i].push({
           key: `s${d.bill.id}-${d.day}`,
-          saving: savings.find((s) => s.id === d.bill.id && s.due_on === d.day),
+          saving,
+          kept: saving ? Math.min(saving.kept, d.amount) : 0,
           kind: 'saving',
           name: d.bill.name,
           day: d.day,

@@ -13,7 +13,7 @@ const toDate = (iso: string) => new Date(`${iso}T00:00:00`)
 const format = (iso: string, options: Intl.DateTimeFormatOptions) =>
   toDate(iso).toLocaleDateString('en-GB', options)
 
-function daysBetween(from: string, to: string): number {
+export function daysBetween(from: string, to: string): number {
   return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
 }
 

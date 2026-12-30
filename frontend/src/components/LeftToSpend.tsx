@@ -1,15 +1,25 @@
 import { Link } from 'react-router'
 import { useLeftToSpend } from '../api/queries'
+import { shortDay } from '../lib/dates'
 import { Icon } from './Icon'
 import { Money, QueryState } from './ui'
 
-/** What I can still spend this month once everything planned is paid, and how that was reached. */
+/**
+ * What I can still spend until the next salary (or the end of the month when none is set up),
+ * once what is kept and what is due before then are taken out, and how that was reached.
+ */
 export function LeftToSpend({ month }: { month: string }) {
   const { data, queries } = useLeftToSpend()
   return (
     <section className="card left-to-spend">
       <div className="side-head">
-        <h2>Left to spend in {month}</h2>
+        <h2>
+          {!data?.until
+            ? `Left to spend in ${month}`
+            : data.days === 1
+              ? 'Left to spend today'
+              : `Left to spend until ${shortDay(data.until)}`}
+        </h2>
         <Link className="text-link" to="/plan">
           View plan <Icon name="arrow" size={16} />
         </Link>
@@ -25,7 +35,11 @@ export function LeftToSpend({ month }: { month: string }) {
             {data.left > 0 && (
               <span className="meta">
                 {data.days === 1 ? (
-                  'for today, the last day of the month'
+                  data.until ? (
+                    'until you are paid'
+                  ) : (
+                    'for today, the last day of the month'
+                  )
                 ) : (
                   <span>
                     about <Money cents={data.perDay} /> a day for {data.days} days
@@ -43,8 +57,15 @@ export function LeftToSpend({ month }: { month: string }) {
           </p>
           <p className="meta">
             <span>
-              <Money cents={data.balance} /> in your personal accounts, minus{' '}
-              <Money cents={data.planned} /> still to pay or save this month
+              <Money cents={data.balance} /> in your personal accounts
+              {data.kept > 0 && (
+                <>
+                  , minus <Money cents={data.kept} /> kept for payments
+                </>
+              )}
+              , minus <Money cents={data.planned} />{' '}
+              {data.until ? 'due before your next salary' : 'still to pay or save this month'}
+              {data.kept > 0 && ' and not kept yet'}
             </span>
           </p>
           {data.undated > 0 && (
