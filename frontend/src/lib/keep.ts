@@ -49,24 +49,6 @@ export function shares(data: PlanData, incomes: Income[], income: Income, now = 
   return result
 }
 
-/**
- * How `total` is divided when it isn't what was asked: the soonest first, each up to its
- * share, then anything more to the soonest again, each up to what it lacks.
- */
-export function fill(asked: Share[], total: number): number[] {
-  let left = Math.max(total, 0)
-  const given = asked.map((share) => {
-    const part = Math.min(share.amount, left)
-    left -= part
-    return part
-  })
-  return given.map((part, i) => {
-    const more = Math.min(asked[i].missing - part, left)
-    left -= more
-    return part + more
-  })
-}
-
 /** Where an item's pot is set, or null when it has none (only the next one has). */
 export function potPath(item: PlanItem): string | null {
   if (item.payable) return `/bills/${item.payable.id}/kept`

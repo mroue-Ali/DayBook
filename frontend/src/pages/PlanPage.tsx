@@ -6,6 +6,7 @@ import {
   useIncomes,
   useLoans,
   useSavings,
+  useToday,
 } from '../api/queries'
 import type { Bill, BillRepeat, Loan, MoneyArea, Saving } from '../api/types'
 import { BillDialog, BillRows, PayBillDialog } from '../components/Bills'
@@ -48,6 +49,7 @@ export function PlanPage() {
   const accounts = useAccounts()
   const categories = useCategories()
   const incomes = useIncomes()
+  const day = useToday()
   const [keeping, setKeeping] = useState<PlanItem | null>(null)
   const [adding, setAdding] = useState<'payment' | 'income' | null>(null)
   const [paying, setPaying] = useState<Bill | null>(null)
@@ -104,6 +106,29 @@ export function PlanPage() {
         <h1>Plan</h1>
         <Segmented label="Area" value={area} options={MONEY_AREAS} onChange={setArea} />
       </header>
+
+      {personal && day.data && (
+        <div className="stat-row have">
+          <section className="card stat">
+            <span className="meta">Really free</span>
+            <span className="big">
+              <Money cents={day.data.personal.balance - keptTotal(data)} />
+            </span>
+          </section>
+          <section className="card stat">
+            <span className="meta">In your accounts</span>
+            <span className="big">
+              <Money cents={day.data.personal.balance} />
+            </span>
+          </section>
+          <section className="card stat">
+            <span className="meta">Kept for payments</span>
+            <span className="big">
+              <Money cents={keptTotal(data)} />
+            </span>
+          </section>
+        </div>
+      )}
 
       {personal && <NextSalary incomes={incomes.data} data={data} accounts={accounts.data} />}
 
