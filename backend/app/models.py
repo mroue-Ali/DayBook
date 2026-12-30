@@ -149,7 +149,10 @@ class Loan(Base):
     """Money I owe or am owed. What is left is computed from the payments, never stored."""
 
     __tablename__ = "loans"
-    __table_args__ = (CheckConstraint("amount > 0", name="amount_positive"),)
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("kept >= 0", name="kept_not_negative"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     area: Mapped[MoneyArea] = mapped_column(_choice(MoneyArea, "area"))
@@ -163,6 +166,8 @@ class Loan(Base):
     # left then (`plan_paid` was paid before). Paying early covers its months in order.
     plan_from: Mapped[date | None]
     plan_paid: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    # Put aside for its next payment. Declared by me, not computed (see app/pots.py).
+    kept: Mapped[int] = mapped_column(BigInteger, server_default="0", default=0)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         SaDateTime(timezone=True), server_default=func.now()
@@ -195,16 +200,47 @@ class Bill(Base):
     __table_args__ = (
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("repeat <> 'none'", name="repeats"),
+        CheckConstraint("kept >= 0", name="kept_not_negative"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     area: Mapped[MoneyArea] = mapped_column(_choice(MoneyArea, "area"))
     name: Mapped[str] = mapped_column(String(120))
     amount: Mapped[int] = mapped_column(BigInteger)
+    # Put aside for the next one. Declared by me, not computed (see app/pots.py).
+    kept: Mapped[int] = mapped_column(BigInteger, server_default="0", default=0)
     repeat: Mapped[Repeat] = mapped_column(_choice(Repeat, "repeat"))
     due_on: Mapped[date]  # the next one
     anchor_on: Mapped[date]  # the date the repeat is counted from
     # Where it is usually paid from. Paying can choose another.
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL"), index=True
+    )
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        SaDateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Income(Base):
+    """Money I expect on a schedule, like a salary every Friday. Personal only."""
+
+    __tablename__ = "incomes"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("repeat <> 'none'", name="repeats"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    amount: Mapped[int] = mapped_column(BigInteger)
+    repeat: Mapped[Repeat] = mapped_column(_choice(Repeat, "repeat"))
+    due_on: Mapped[date]  # the next one
+    anchor_on: Mapped[date]  # the date the repeat is counted from
+    # Where it usually arrives. Being paid can choose another.
     account_id: Mapped[int | None] = mapped_column(
         ForeignKey("accounts.id", ondelete="SET NULL"), index=True
     )
@@ -228,6 +264,7 @@ class Saving(Base):
             " AND due_on IS NOT NULL AND anchor_on IS NOT NULL)",
             name="plan_is_whole",
         ),
+        CheckConstraint("kept >= 0", name="kept_not_negative"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -239,6 +276,8 @@ class Saving(Base):
     )
     due_on: Mapped[date | None]
     anchor_on: Mapped[date | None]
+    # Put aside for the plan's next one. Declared by me, not computed (see app/pots.py).
+    kept: Mapped[int] = mapped_column(BigInteger, server_default="0", default=0)
     note: Mapped[str | None] = mapped_column(Text)
     # Locked: money only goes in, nothing is taken back (like what my uncle keeps).
     locked: Mapped[bool] = mapped_column(server_default=false(), default=False)

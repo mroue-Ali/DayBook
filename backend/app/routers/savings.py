@@ -18,7 +18,8 @@ from app.models import (
     Transaction,
     TransactionKind,
 )
-from app.schemas import SavingIn, SavingMoveIn, SavingMoveOut, SavingOut, SavingPatch
+from app.pots import set_pot, spend
+from app.schemas import KeptIn, SavingIn, SavingMoveIn, SavingMoveOut, SavingOut, SavingPatch
 from app.security.auth import require_user
 
 router = APIRouter(prefix="/api/savings", tags=["savings"], dependencies=[Depends(require_user)])
@@ -44,6 +45,7 @@ def savings_out(db: Session, savings: Iterable[Saving]) -> list[SavingOut]:
             plan_amount=saving.plan_amount,
             repeat=saving.repeat,
             due_on=saving.due_on,
+            kept=saving.kept,
             note=saving.note,
             locked=saving.locked,
             hidden=saving.hidden,
@@ -108,6 +110,15 @@ def update_saving(saving_id: int, body: SavingPatch, db: Session = Depends(get_d
         raise bad_request("A plan needs an amount and its next date")
     elif saving.due_on != previous_due:
         saving.anchor_on = saving.due_on
+    set_pot(saving, saving.kept)
+    return _saved(db, saving)
+
+
+@router.put("/{saving_id}/kept")
+def keep_for_saving(saving_id: int, body: KeptIn, db: Session = Depends(get_db)) -> SavingOut:
+    """Set by hand what is put aside for the plan's next one."""
+    saving = _locked(db, saving_id)
+    set_pot(saving, body.kept)
     return _saved(db, saving)
 
 
@@ -142,6 +153,8 @@ def add_move(
         saving_id=saving.id, kind=body.kind, amount=body.amount, moved_on=body.moved_on
     )
     db.add(move)
+    if deposit:
+        spend(saving, body.amount)
     if body.account_id is not None:
         db.flush()
         db.add(
