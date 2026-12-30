@@ -1,6 +1,6 @@
 import type { Income } from '../api/types'
 import { today } from './dates'
-import { occurrences } from './fixed'
+import { monthsAhead, occurrences } from './fixed'
 import { PLAN_MONTHS, planItems, type PlanData, type PlanItem } from './plan'
 
 /** What one salary puts aside for one payment, loan payment or planned saving. */
@@ -75,13 +75,23 @@ export function potPath(item: PlanItem): string | null {
   return null
 }
 
-/** Everything put aside: it is in my accounts, but not free to spend. */
-export function keptTotal({ bills, loans, savings }: PlanData): number {
-  const sum = (rows: { kept: number }[]) => rows.reduce((s, row) => s + row.kept, 0)
-  return (
-    sum(bills.filter((b) => b.area === 'personal')) +
-    sum(loans.filter((l) => l.area === 'personal' && l.direction === 'i_owe')) +
-    sum(savings)
+/**
+ * Everything put aside: it is in my accounts, but not free to spend. Summed from the plan's
+ * own rows, so it never counts money that no row shows.
+ */
+export function keptTotal(data: PlanData, now = today()): number {
+  return potItems(data, now).reduce((sum, item) => sum + item.kept, 0)
+}
+
+/**
+ * The income expected in each of `count` months, starting with this one. A salary that was
+ * never marked counts once, in this month: the weeks missed since are not still to come.
+ */
+export function expectedByMonth(incomes: Income[], count: number, now = today()): number[] {
+  return monthsAhead(incomes, count, false, now).map((month) =>
+    month.dues
+      .filter((due) => due.day >= now || due.day === due.bill.due_on)
+      .reduce((sum, due) => sum + due.amount, 0),
   )
 }
 

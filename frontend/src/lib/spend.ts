@@ -32,9 +32,13 @@ export function leftToSpend(
 ): LeftToSpend {
   const until = nextPay(incomes, now)
   const months = planItems(data, 'personal', until ? PLAN_MONTHS : 1, now)
-  const due = until ? months.flat().filter((item) => item.day < until) : months[0]
+  // While a salary is late, what is due today counts too: that salary didn't come to pay it.
+  const late = incomes.some((income) => income.due_on < now)
+  const due = until
+    ? months.flat().filter((item) => item.day < until || (late && item.day <= now))
+    : months[0]
   const planned = due.reduce((sum, item) => sum + item.amount - item.kept, 0)
-  const kept = keptTotal(data)
+  const kept = keptTotal(data, now)
   const left = balance - kept - planned
   const days = until ? Math.max(daysBetween(now, until), 1) : daysLeftInMonth(now)
   const undated = data.loans

@@ -167,6 +167,14 @@ test('a late salary leaves one day, and kept money can be more than there is', (
   expect(result).toMatchObject({ until: NOW, days: 1, left: -400, perDay: 0 })
 })
 
+test('while a salary is late, what is due today counts: that salary did not pay it', () => {
+  const bills = [bill({ due_on: NOW }), bill({ id: 2, due_on: '2026-12-23' })]
+  const result = leftToSpend(5_000, { ...none, bills }, [salary('2026-12-18')], NOW)
+  expect(result).toMatchObject({ until: NOW, planned: 1_000, left: 4_000 })
+  // Paid today as expected: today's payment waits for it, as on any payday.
+  expect(leftToSpend(5_000, { ...none, bills }, [salary(NOW)], NOW).planned).toBe(0)
+})
+
 const entry = (kind: Transaction['kind'], amount: number, area: Transaction['area'] = 'personal') =>
   ({ kind, amount, area, transfer_area: null }) as Transaction
 

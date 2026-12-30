@@ -17,7 +17,7 @@ import { Icon } from '../components/Icon'
 import { Empty, Money, QueryState, Segmented } from '../components/ui'
 import { monthName, relativeDay, today } from '../lib/dates'
 import { monthsAhead, perMonth } from '../lib/fixed'
-import { keptTotal, potPath } from '../lib/keep'
+import { expectedByMonth, keptTotal, potPath } from '../lib/keep'
 import { MONEY_AREAS } from '../lib/labels'
 import { formatMoney } from '../lib/money'
 import { planItems, type PlanItem, type PlanKind } from '../lib/plan'
@@ -88,7 +88,7 @@ export function PlanPage() {
   // What the pots don't cover yet. Only the next one of each has a pot, so mostly this month.
   const uncovered = byMonth.map((items) => items.reduce((s, x) => s + x.amount - x.kept, 0))
   // Expected income is personal. This month has only what is still to come.
-  const expected = monthsAhead(personal ? incomes.data : [], MONTHS).map((m) => m.total)
+  const expected = expectedByMonth(personal ? incomes.data : [], MONTHS)
   const showIncome = personal && incomes.data.length > 0
   const over = expected.map((income, i) => income - uncovered[i])
   const mine = bills.data.filter((b) => b.area === area)

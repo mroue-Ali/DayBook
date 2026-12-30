@@ -146,6 +146,16 @@ Ali picked A.
 - If a weekly salary is really a freelance project's payment, it should be recorded on the
   project, and the expected income skipped that week. Linking the two is not in this version.
 
+## Changed after the review
+
+- A loan without a due date has no pot: it is in no plan, so no row could show it.
+- Kept in all is summed from the plan's rows, so it is never more than the rows show.
+- While a salary is late, what is due today counts in Left to spend.
+- A salary that was never marked counts once in this month's expected income, not once for
+  every week missed.
+- A changed total to keep goes to the soonest first, each up to its share, then anything more
+  to the soonest again, each up to what it is missing.
+
 ## Not in this version
 
 A history of what was kept when, business pots, and expected income counted ahead of its arrival.

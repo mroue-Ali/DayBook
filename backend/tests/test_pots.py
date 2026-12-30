@@ -56,8 +56,16 @@ def test_a_loan_payment_takes_from_its_pot(api: Api) -> None:
     assert pay_loan(api, owed["id"], 5_000)["kept"] == 0
 
 
+def test_a_loan_without_a_due_date_keeps_nothing(api: Api) -> None:
+    # It is in no plan, so a pot would be money taken from Left to spend that no row shows.
+    assert keep(api, "loans", loan(api), 5_000)["kept"] == 0
+    owed = loan(api, due_on="2027-03-01")
+    keep(api, "loans", owed, 5_000)
+    assert api.patch(f"/loans/{owed['id']}", {"due_on": None})["kept"] == 0
+
+
 def test_a_loans_pot_is_never_more_than_what_is_left(api: Api) -> None:
-    owed = loan(api)
+    owed = loan(api, due_on="2027-03-01")
     assert keep(api, "loans", owed, 60_000)["kept"] == 50_000
     assert pay_loan(api, owed["id"], 45_000)["kept"] == 5_000
     assert pay_loan(api, owed["id"], 5_000)["kept"] == 0

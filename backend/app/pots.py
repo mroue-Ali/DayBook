@@ -13,8 +13,13 @@ def bill_cap(bill: Bill) -> int:
 
 
 def loan_cap(loan: Loan) -> int:
-    """What is left to pay, for a personal loan I owe."""
+    """What is left to pay, for a personal loan I owe that has a due date.
+
+    Without one it is in no plan: a pot would leave Left to spend with no row to show why.
+    """
     if loan.area is not MoneyArea.personal or loan.direction is not LoanDirection.i_owe:
+        return 0
+    if loan.due_on is None:
         return 0
     return max(loan.amount - sum(p.amount for p in loan.payments), 0)
 

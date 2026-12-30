@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Bill, Income, Loan, Saving } from '../api/types'
-import { fill, keptTotal, nextPay, shares } from './keep'
+import { expectedByMonth, fill, keptTotal, nextPay, shares } from './keep'
 
 const NOW = '2026-12-30'
 
@@ -160,7 +160,24 @@ test('keptTotal is every personal pot', () => {
     loans: [loan({ kept: 200 }), loan({ id: 2, direction: 'owed_to_me', kept: 70 })],
     savings: [saving({ kept: 300 })],
   }
-  expect(keptTotal(data)).toBe(600)
+  expect(keptTotal(data, NOW)).toBe(600)
+})
+
+test('keptTotal counts only what a row of the plan shows', () => {
+  // Two payments of $100 are planned; $150 in the pot shows as $100 on the next one.
+  const two = loan({ due_on: '2027-02-28', kept: 15_000 })
+  expect(keptTotal({ ...none, loans: [two] }, NOW)).toBe(10_000)
+  const undated = loan({ due_on: null, plan_from: null, kept: 5_000 })
+  expect(keptTotal({ ...none, loans: [undated] }, NOW)).toBe(0)
+})
+
+test('expected income by month counts a late salary once, not every week it was missed', () => {
+  // Last marked for 4 December; today is 30 December. Fridays left: none in December.
+  const late = income({ due_on: '2026-12-04' })
+  expect(expectedByMonth([late], 2, NOW)).toEqual([25_000, 125_000])
+  // On time: 1, 8, 15, 22 and 29 January.
+  expect(expectedByMonth([income()], 2, NOW)).toEqual([0, 125_000])
+  expect(expectedByMonth([], 2, NOW)).toEqual([0, 0])
 })
 
 test('the next salary is the soonest, and a late one counts as today', () => {
